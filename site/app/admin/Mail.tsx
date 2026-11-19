@@ -162,7 +162,7 @@ function Body({ html }: { html: string }) {
   );
 }
 
-export function Mail({ mail, email }: Pick<Data, 'mail' | 'email'>) {
+export default function Mail({ mail, email }: Pick<Data, 'mail' | 'email'>) {
   const root = useRoot()!;
   const [kind, setKind] = useState<Kind>('post');
   const test = useFetcher<{ ok?: string; error?: string }>();

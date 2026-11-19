@@ -1,5 +1,5 @@
 import { STATUS_LABEL, type Model } from './model.ts';
-import { ACCENTS } from './settings.ts';
+import { ACCENTS } from './site.ts';
 
 export interface ShareCard {
   label: string;

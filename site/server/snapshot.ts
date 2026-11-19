@@ -1,13 +1,5 @@
 import { uploadUrl } from '../app/profile.ts';
-import type {
-  Directory,
-  Member,
-  MemberLink,
-  Project,
-  Release,
-  ReleaseGroup,
-  StackGroup,
-} from '../app/types.ts';
+import type { Directory, Member, Project, Release, ReleaseGroup } from '../app/types.ts';
 import { compareVersions } from '../scripts/rules.mjs';
 import type { Bus } from './bus.ts';
 import { json, type Database } from './db.ts';
@@ -16,8 +8,6 @@ import { readProjects, type ProjectRecord } from './projects.ts';
 import { ACCENTS } from '../app/settings.ts';
 
 const TOPICS = new Set(['members', 'profiles', 'projects', 'releases', 'posts']);
-
-type Block = { type: 'stack'; groups: StackGroup[] } | { type: 'links'; links: MemberLink[] };
 
 export function presentedProject(record: ProjectRecord): Project {
   return {
@@ -34,7 +24,6 @@ export function presentedProject(record: ProjectRecord): Project {
     status: record.status,
     pinned: record.pinOrder !== null,
     pinOrder: record.pinOrder,
-    showcase: record.showcase,
     url: record.deploy.kind === 'none' ? null : `https://${record.deploy.host}`,
     path: record.parent ? `/${record.parent}/${record.slug}` : `/${record.slug}`,
     coverUrl: record.coverUpload ? uploadUrl(record.coverUpload, 'cover') : null,
@@ -67,7 +56,7 @@ function build(db: Database, palette: string[]): Directory {
   const rows = db
     .prepare(
       `SELECT m.handle, m.login, coalesce(p.name, m.name) AS name, m.avatar_url, m.public_repos,
-              m.followers, m.github_since, p.headline, p.bio, p.blocks, p.accent, p.alias,
+              m.followers, m.github_since, p.headline, p.accent, p.alias,
               p.avatar_upload, p.cover_upload, p.listed
          FROM members m LEFT JOIN profiles p USING (handle)
         WHERE m.left_at IS NULL
@@ -83,7 +72,6 @@ function build(db: Database, palette: string[]): Directory {
   );
   const members = rows
     .map((row): Member => {
-      const blocks = json<Block[]>(row.blocks ?? '[]');
       const alias = (row.alias as string | null) ?? null;
       return {
         handle: row.handle as string,
@@ -96,9 +84,6 @@ function build(db: Database, palette: string[]): Directory {
         coverUrl: row.cover_upload ? uploadUrl(row.cover_upload as string, 'cover') : null,
         listed: row.listed !== 0,
         headline: row.headline as string | null,
-        bio: row.bio as string | null,
-        stack: blocks.flatMap((block) => (block.type === 'stack' ? block.groups : [])),
-        links: blocks.flatMap((block) => (block.type === 'links' ? block.links : [])),
         publicRepos: row.public_repos as number | null,
         followers: row.followers as number | null,
         joined: row.github_since as string | null,

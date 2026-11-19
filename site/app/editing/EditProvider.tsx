@@ -12,13 +12,8 @@ import { useLocation, useMatches, useNavigate, useSearchParams } from 'react-rou
 import { useRoot } from '../hub';
 import { createStore, useStore } from '../live';
 import type { Block, ProfileFields } from '../profile';
-import {
-  defaults,
-  publicSettings,
-  type PublicValues,
-  type SettingKey,
-  type Values,
-} from '../settings';
+import type { PublicValues, SettingKey, Values } from '../settings';
+import { siteDefaults } from '../site';
 import type { Directory, Viewer } from '../types';
 import type { EditPatch, ProjectFields } from './contract';
 
@@ -160,7 +155,7 @@ function overlaid<T extends Partial<Values>>(stored: T, edits: PendingEdit[]) {
 export function useSettings(): PublicValues {
   const stored = useRoot()?.settings;
   const edits = useStore(pendingEdits);
-  return useMemo(() => overlaid(stored ?? publicSettings(defaults()), edits), [stored, edits]);
+  return useMemo(() => overlaid(stored ?? siteDefaults(), edits), [stored, edits]);
 }
 
 export const EverySetting = createContext<Values | null>(null);

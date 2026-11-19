@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Hub } from '../../context';
-import { CONSOLE_LINES } from '../../settings';
+import { CONSOLE_LINES } from '../../site';
 import { Field } from '../../motion/canvases';
 import { useCountUp } from '../../motion/motion';
 import type { ConsoleLine, Running } from '../../types';

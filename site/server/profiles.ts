@@ -3,9 +3,11 @@ import {
   blocksProblem,
   defaultBlocks,
   fieldsProblem,
+  shortLinkProblem,
+} from '../app/profile-rules.ts';
+import {
   PROFILE_FIELDS,
   Refused,
-  shortLinkProblem,
   type Block,
   type Profile,
   type ProfileFields,

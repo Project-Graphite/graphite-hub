@@ -2,13 +2,15 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from './icons';
 import {
   aliasProblem,
-  BLOCK_LABEL,
   blocksProblem,
   defaultBlocks,
-  embedSource,
-  LIMITS,
   newBlock,
   shortLinkProblem,
+} from '../profile-rules';
+import {
+  BLOCK_LABEL,
+  embedSource,
+  LIMITS,
   uploadUrl,
   type Block,
   type BlockType,

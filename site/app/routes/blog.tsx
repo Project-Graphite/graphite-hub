@@ -12,7 +12,7 @@ import { hubContext } from '../context';
 import { plural } from '../format';
 import { SettingText } from '../editing';
 import { useHub } from '../hub';
-import { CONSOLE_LINES } from '../settings';
+import { CONSOLE_LINES } from '../site';
 import { viewerHandle } from '../pages/blog';
 import { topicsFor } from '../topics';
 

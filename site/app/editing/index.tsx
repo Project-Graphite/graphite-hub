@@ -1,5 +1,6 @@
 import { Fragment, type ElementType, type ReactNode } from 'react';
-import { visible, type KeyOfKind } from '../settings';
+import type { KeyOfKind } from '../settings';
+import { visible } from '../site';
 import type { EditableImageProps } from './EditableImage';
 import type { EditableTextProps } from './EditableText';
 import { useEditKit, useSetting } from './EditProvider';

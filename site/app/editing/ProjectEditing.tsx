@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import Status from '../components/Status';
 import { PROJECT_LIMITS, STATUSES } from '../presentation';
 import { ACCENTS } from '../settings';
-import type { Member, Project } from '../types';
+import type { Member, Project, ProjectShowcase } from '../types';
 import { Chips } from './Chips';
 import type { ProjectFields } from './contract';
 import { EditableImage } from './EditableImage';
@@ -95,6 +95,7 @@ export function projectParts(
   project: Project,
   context: {
     owner: Member | undefined;
+    showcase: ProjectShowcase | null;
     members: Member[];
     posts: { id: string; title: string }[];
     admin: boolean;
@@ -102,7 +103,7 @@ export function projectParts(
     nextPin: number;
   },
 ) {
-  const { owner, members, posts, admin, pathname, nextPin } = context;
+  const { owner, showcase, members, posts, admin, pathname, nextPin } = context;
   const store = (kind: 'cover' | 'screenshot', label: string) => async (file: File) => {
     const stored = await editor.store(kind, file);
     if (stored) {
@@ -116,7 +117,6 @@ export function projectParts(
   };
   const feature = (change: Partial<ProjectFields['feature']>, label: string) =>
     editor.fields({ feature: { ...editor.draft.feature, ...change } }, label);
-  const showcase = project.showcase;
   const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
   return {

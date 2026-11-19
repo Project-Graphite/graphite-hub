@@ -11,7 +11,7 @@ import { plural } from '../format';
 import { useHub } from '../hub';
 import { createModel } from '../model';
 import { isRefused, uploadUrl, type ProfileFields } from '../profile';
-import { RAIL_RELEASES } from '../settings';
+import { RAIL_RELEASES } from '../site';
 import type { Member } from '../types';
 import { checkedForm } from './blog';
 

@@ -8,7 +8,7 @@ import { Page } from '../components/Shell';
 import Status from '../components/Status';
 import { hubContext } from '../context';
 import { day, shortTag } from '../format';
-import { CONSOLE_LINES } from '../settings';
+import { CONSOLE_LINES } from '../site';
 import { useLiveMessages } from '../live';
 import { topicsFor } from '../topics';
 import type { Day } from '../types';

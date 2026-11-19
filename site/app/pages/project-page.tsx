@@ -21,7 +21,7 @@ import { useHub, useRoot } from '../hub';
 import { useView, useViews } from '../live';
 import { changelogPath } from '../model';
 import { uploadUrl } from '../profile';
-import { RAIL_RELEASES, TIMELINE_DAYS } from '../settings';
+import { RAIL_RELEASES, TIMELINE_DAYS } from '../site';
 import type { Deploy, Project } from '../types';
 
 export function loadProject(
@@ -29,13 +29,15 @@ export function loadProject(
   project: Project,
 ) {
   const owner = directory.members.find((member) => member.handle === project.owner);
+  const stored = projects.read(project.slug);
   const record =
     viewer && (viewer.owner || viewer.login.toLowerCase() === owner?.github.toLowerCase())
-      ? projects.read(project.slug)
+      ? stored
       : undefined;
   return {
     page: 'project' as const,
     reading: presence.reading(project.slug),
+    showcase: stored?.showcase ?? null,
     fields: record
       ? ({
           name: record.name,
@@ -104,6 +106,7 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
   const { childProjects, memberByHandle, memberByGithub, projectByRoute, projectBySlug } = hub;
   const project = drafted(projectByRoute(loaderData.parent, loaderData.slug)!, pending);
   const owner = memberByHandle(project.owner);
+  const showcase = 'showcase' in pending ? (pending.showcase ?? null) : loaderData.showcase;
   const edit =
     kit && loaderData.fields
       ? kit.projectParts(
@@ -111,6 +114,7 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
           project,
           {
             owner,
+            showcase,
             members: hub.members,
             posts: hub.posts,
             admin: Boolean(root.viewer?.owner),
@@ -305,14 +309,14 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
           </Section>
         )}
 
-        {(project.showcase || edit) && (
+        {(showcase || edit) && (
           <Section label="case study" action={edit?.studyAction}>
-            {project.showcase ? (
+            {showcase ? (
               <div className="study">
                 {STUDY.map((part) => (
                   <div key={part}>
                     <h3>{part}</h3>
-                    {edit?.study ? edit.study[part] : <p>{project.showcase![part]}</p>}
+                    {edit?.study ? edit.study[part] : <p>{showcase[part]}</p>}
                   </div>
                 ))}
               </div>
@@ -366,10 +370,10 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
           </dl>
         </Section>
 
-        {project.showcase && (
+        {showcase && (
           <Section label="contributions">
             <div className="contributions">
-              {project.showcase.contributions.map((contribution, index) => (
+              {showcase.contributions.map((contribution, index) => (
                 <article key={contribution.github}>
                   <h3>
                     <AuthorLink github={contribution.github} className="contributor" />

@@ -1,7 +1,7 @@
+import { lazy, Suspense } from 'react';
 import { data, redirect } from 'react-router';
 import type { Route } from './+types/admin';
 import { Attention } from '../admin/Attention';
-import { Mail } from '../admin/Mail';
 import { People } from '../admin/People';
 import { Site } from '../admin/Site';
 import { Band } from '../components/kit/basics';
@@ -13,6 +13,8 @@ import { plural } from '../format';
 import { useRoot } from '../hub';
 import { validEmail } from '../subscribe';
 import { topicsFor, type LiveHandle } from '../topics';
+
+const Mail = lazy(() => import('../admin/Mail'));
 
 export const handle: LiveHandle & EditHandle = { ...topicsFor('admin'), editing: true };
 
@@ -92,7 +94,11 @@ export default function AdminPage({ loaderData }: Route.ComponentProps) {
     attention: (
       <Attention waiting={loaderData.waiting} errors={loaderData.errors} email={loaderData.email} />
     ),
-    mail: <Mail mail={loaderData.mail} email={loaderData.email} />,
+    mail: (
+      <Suspense fallback={<p className="admin-quiet">opening the mail</p>}>
+        <Mail mail={loaderData.mail} email={loaderData.email} />
+      </Suspense>
+    ),
     people: <People />,
     site: <Site />,
   };

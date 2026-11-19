@@ -8,7 +8,7 @@ import { Page } from '../components/Shell';
 import { hubContext } from '../context';
 import { plural } from '../format';
 import { useHub } from '../hub';
-import { RAIL_RELEASES } from '../settings';
+import { RAIL_RELEASES } from '../site';
 import { authorFrom, viewerHandle } from '../pages/blog';
 import { topicsFor } from '../topics';
 

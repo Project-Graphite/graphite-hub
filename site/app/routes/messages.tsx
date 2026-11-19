@@ -7,7 +7,7 @@ import { hubContext } from '../context';
 import { day } from '../format';
 import { SettingText } from '../editing';
 import { useRoot } from '../hub';
-import { ACCENTS } from '../settings';
+import { ACCENTS } from '../site';
 import { useSpotlight } from '../motion/motion';
 import { topicsFor } from '../topics';
 import type { Message } from '../types';

@@ -100,7 +100,7 @@ export function describeMember(model: Model, member: Member) {
   const builds = [...model.epicsForMember(member), ...model.projectsForMember(member)].map(
     (project) => project.name,
   );
-  const lead = (member.headline ?? member.bio)?.trim().replace(/[.\s]+$/, '');
+  const lead = member.headline?.trim().replace(/[.\s]+$/, '');
   if (!lead) {
     return clip(
       `${member.name} ${builds.length > 0 ? `builds ${enumerate(builds)} at ${SITE}` : `is a member of ${SITE}`}.`,

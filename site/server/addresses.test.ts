@@ -22,7 +22,6 @@ function project(slug: string, extra: Partial<Project> = {}): Project {
     status: 'live',
     pinned: false,
     pinOrder: null,
-    showcase: null,
     url: null,
     path: extra.parent ? `/${extra.parent}/${slug}` : `/${slug}`,
     coverUrl: null,

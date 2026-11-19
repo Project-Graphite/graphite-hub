@@ -11,7 +11,7 @@ import { Page } from '../components/Shell';
 import Status from '../components/Status';
 import { useHub, useRoot } from '../hub';
 import { Field, Mark } from '../motion/canvases';
-import { ACCENTS, COUNTERS, MOTION } from '../settings';
+import { ACCENTS, COUNTERS, MOTION } from '../site';
 import { topicsFor } from '../topics';
 import type { ConsoleLine } from '../types';
 

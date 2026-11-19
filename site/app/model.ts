@@ -137,10 +137,6 @@ export function createModel({ members, projects, releases, posts }: Directory) {
           isCredited(epic, member) ||
           childProjects(epic.slug).some((project) => isCredited(project, member)),
       ),
-    contributionForMember: (project: Project, member: Member) =>
-      project.showcase?.contributions.find(
-        (contribution) => contribution.github.toLowerCase() === member.github.toLowerCase(),
-      ),
     lastPublishedOn: (project: Project) => releasesForProject(project)[0]?.date ?? '',
     releasesOwnedBy: (member: Member) => {
       const slugs = new Set(projectsOwnedBy(member).map((project) => project.slug));

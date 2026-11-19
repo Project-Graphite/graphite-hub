@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Icon } from './icons';
-import { httpsUrl } from '../profile';
+import { httpsUrl } from '../profile-rules';
 import type { MemberLink } from '../types';
 import { EditableText } from './EditableText';
 import { usePopover } from './Picker';

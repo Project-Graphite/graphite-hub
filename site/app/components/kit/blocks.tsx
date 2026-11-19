@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { useEditKit, type ProfileEditor } from '../../editing';
 import { BLOCK_LABEL, embedSource, uploadUrl, type Block, type ShortLink } from '../../profile';
 import { useHub } from '../../hub';
-import { TIMELINE_DAYS } from '../../settings';
+import { TIMELINE_DAYS } from '../../site';
 import type { Model } from '../../model';
 import type { Member, Project } from '../../types';
 import ProjectTile from '../ProjectTile';

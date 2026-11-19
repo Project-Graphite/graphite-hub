@@ -16,7 +16,7 @@ import { hubContext } from '../context';
 import { SettingOrder, SettingText, useEditKit, useSettings } from '../editing';
 import { modelFrom, useHub, useRoot } from '../hub';
 import { Field, Mark } from '../motion/canvases';
-import { CONSOLE_LINES, RAIL_RELEASES, TIMELINE_DAYS, visible } from '../settings';
+import { CONSOLE_LINES, RAIL_RELEASES, TIMELINE_DAYS, visible } from '../site';
 import { topicsFor } from '../topics';
 import type { Counts } from '../types';
 

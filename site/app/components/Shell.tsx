@@ -4,7 +4,7 @@ import { EditProvider, SettingOrder, SettingText, useEditKit } from '../editing'
 import { useRoot } from '../hub';
 import { Backdrop } from '../motion/canvases';
 import { MotionContext } from '../motion/motion';
-import { MOTION, type NAV } from '../settings';
+import { MOTION, type NAV } from '../site';
 import AccountMenu from './AccountMenu';
 import { LivePulse } from './kit/live';
 import { openSearch, Palette } from './kit/Palette';
