@@ -103,7 +103,7 @@ export const SITE_SETTINGS = {
   'home.members.description': text('Members description', '', 200, true),
   'home.writing.title': text('Writing heading', 'Latest writing', 60),
   'home.more.title': text('More projects heading', 'More projects', 60),
-  'home.rail': order('Rail panels', RAIL_PANELS, ['members', 'running']),
+  'home.rail': order('Rail panels', RAIL_PANELS, ['running']),
   'blog.title': text('Blog heading', 'Writing', 60),
   'blog.intro': text(
     'Blog introduction',
