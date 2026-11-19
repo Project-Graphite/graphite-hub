@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it, mock } from 'node:test';
 import {
@@ -41,7 +41,6 @@ const DEPENDS: Record<RouteName, Topic[]> = {
   'blog-new': EVERY_PAGE,
   'blog-mine': EVERY_PAGE,
   'post-editor': EVERY_PAGE,
-  editor: EVERY_PAGE,
   subscribe: EVERY_PAGE,
   subscription: EVERY_PAGE,
   search: EVERY_PAGE,

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createModel } from '../app/model.ts';
-import { shareCard, shareHash, sharePath } from '../app/share.ts';
+import { shareAlt, shareCard, shareHash, sharePath } from '../app/share.ts';
 import type { Directory } from '../app/types.ts';
 import { shareSvg, wrap } from './share.ts';
 
@@ -35,7 +35,7 @@ const directory = {
 
 describe('share cards', () => {
   const model = createModel(directory);
-  const card = (path: string) => shareCard(model, path, 'Headline', ['#111111']);
+  const card = (path: string) => shareCard(model, path, 'Headline');
 
   it('maps a project to its name, summary and owner accent, and a member to theirs', () => {
     assert.deepEqual(card('/strata'), {
@@ -47,6 +47,12 @@ describe('share cards', () => {
     assert.equal(card('/members/amrmscll')?.title, 'Amr');
     assert.equal(card('/')?.title, 'Headline');
     assert.equal(card('/projects/nope'), undefined);
+  });
+
+  it('describes the image in one sentence end, whether or not the title has its own', () => {
+    const home = shareCard(model, '/', 'Software built in the open by the members.')!;
+    assert.equal(shareAlt(home), `Software built in the open by the members. ${home.subtitle}`);
+    assert.equal(shareAlt(card('/strata')!), 'Strata. A personal workspace.');
   });
 
   it('gives a changelog page a card naming what it logs', () => {
@@ -66,7 +72,7 @@ describe('share cards', () => {
       ],
     } as unknown as Directory);
     assert.equal(
-      shareCard(released, '/changelog/projects/strata', 'Headline', ['#111111'])?.subtitle,
+      shareCard(released, '/changelog/projects/strata', 'Headline')?.subtitle,
       '2 releases · latest v1.1.0',
     );
   });

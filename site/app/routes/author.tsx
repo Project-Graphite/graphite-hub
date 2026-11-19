@@ -7,7 +7,8 @@ import { PostCard } from '../components/kit/posts';
 import { Page } from '../components/Shell';
 import { hubContext } from '../context';
 import { plural } from '../format';
-import { useHub, useRoot } from '../hub';
+import { useHub } from '../hub';
+import { RAIL_RELEASES } from '../settings';
 import { authorFrom, viewerHandle } from '../pages/blog';
 import { topicsFor } from '../topics';
 
@@ -27,7 +28,6 @@ export function loader({ context, params }: Route.LoaderArgs) {
 
 export default function Author({ loaderData }: Route.ComponentProps) {
   const hub = useHub();
-  const settings = useRoot()!.settings;
   const author = hub.memberByHandle(loaderData.handle)!;
   const posts = hub.postsBy(author);
   const releases = hub.releasesOwnedBy(author);
@@ -66,7 +66,7 @@ export default function Author({ loaderData }: Route.ComponentProps) {
           )}
           {releases.length > 0 && (
             <ChangelogPanel
-              releases={releases.slice(0, settings['rail.changelog.count'] + 1)}
+              releases={releases.slice(0, RAIL_RELEASES + 1)}
               projectOf={(release) => hub.projectBySlug(release.project)}
             />
           )}

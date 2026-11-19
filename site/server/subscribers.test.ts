@@ -349,4 +349,23 @@ describe('previews', () => {
       assert.match(email.text, /hub\.test/);
     }
   });
+
+  it('marks each editable region with its template and the values that fill it', () => {
+    const { subscribers } = setup();
+    const slots = (kind: 'confirm' | 'post' | 'digest') =>
+      [...subscribers.preview(kind).body.matchAll(/data-slot="([^"]+)"/g)].map(([, key]) => key);
+
+    assert.deepEqual(slots('confirm'), ['email.confirm.subject', 'email.confirm.body']);
+    assert.deepEqual(slots('post'), ['email.post.body', 'email.footer']);
+    assert.deepEqual(slots('digest'), [
+      'email.digest.subject',
+      'email.digest.body',
+      'email.footer',
+    ]);
+
+    const post = subscribers.preview('post');
+    assert.doesNotMatch(post.body, /<!DOCTYPE|\{\{/);
+    assert.equal(post.values.site, 'Project Graphite');
+    assert.match(post.body, /data-values="\{&quot;site&quot;:&quot;Project Graphite&quot;/);
+  });
 });

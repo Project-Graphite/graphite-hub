@@ -945,8 +945,13 @@ textarea.field {
 .band-head .more:hover .arrow {
   transform: translateX(4px);
 }
-.band-head p {
+.band-head:has(> p)::after {
+  content: '';
+  order: 1;
   flex-basis: 100%;
+}
+.band-head p {
+  order: 2;
   color: var(--color-muted);
   max-width: 60ch;
   margin-top: 0.5rem;

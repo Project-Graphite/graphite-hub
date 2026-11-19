@@ -220,22 +220,6 @@ export function createApp(
     }
     response.status(204).end();
   });
-  app.get('/admin/email', async (request, response) => {
-    const signedIn = await auth.current(request, response);
-    const kind = String(request.query.kind ?? '');
-    if (!signedIn?.session.owner || !['confirm', 'post', 'digest'].includes(kind)) {
-      response.status(404).end();
-      return;
-    }
-    response.setHeader(
-      'Content-Security-Policy',
-      "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https: data:",
-    );
-    response.setHeader('Cache-Control', 'no-store');
-    response
-      .type('html')
-      .send(services.subscribers.preview(kind as 'confirm' | 'post' | 'digest').html);
-  });
   app.use(
     '/uploads',
     express.static(uploadsDirectory, {

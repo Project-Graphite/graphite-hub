@@ -15,7 +15,7 @@ import { shouldRevalidateRoot, useLive } from './live';
 import { absolute, broken, metaFor, metaTags, notFound } from './meta';
 import { createModel } from './model';
 import { publicSettings } from './settings';
-import { shareCard, sharePath } from './share';
+import { shareAlt, shareCard, sharePath } from './share';
 import { structuredData } from './structured-data';
 import { ROOT_TOPICS, type LiveHandle } from './topics';
 import './styles/global.css';
@@ -57,13 +57,8 @@ export function meta({ loaderData, location, error }: Route.MetaArgs) {
   const page = metaFor(model, path, loaderData.settings['home.hero.headline']);
   const card = page.noindex
     ? undefined
-    : shareCard(
-        model,
-        path,
-        loaderData.settings['home.hero.headline'],
-        loaderData.settings['site.accents'],
-      );
-  const image = card && { path: sharePath(path, card), alt: `${card.title}. ${card.subtitle}` };
+    : shareCard(model, path, loaderData.settings['home.hero.headline']);
+  const image = card && { path: sharePath(path, card), alt: shareAlt(card) };
   const data = structuredData(model, page, image && absolute(image.path));
   return [...metaTags(page, image), ...(data ? [{ 'script:ld+json': data }] : [])];
 }

@@ -26,7 +26,7 @@ export interface Editor {
   color: string;
 }
 
-function createStore<T>(initial: T) {
+export function createStore<T>(initial: T) {
   let value = initial;
   const subscribers = new Set<() => void>();
   return {
@@ -51,7 +51,7 @@ const reading = createStore(new Map<string, number>());
 const editing = createStore(new Map<string, Editor[]>());
 const views = createStore(new Map<string, number>());
 
-function useStore<T>(store: ReturnType<typeof createStore<T>>) {
+export function useStore<T>(store: ReturnType<typeof createStore<T>>) {
   return useSyncExternalStore(store.subscribe, store.get, store.initial);
 }
 

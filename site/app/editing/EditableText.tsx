@@ -1,0 +1,173 @@
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ElementType,
+  type FocusEvent,
+  type KeyboardEvent,
+} from 'react';
+import { SETTINGS, type KeyOfKind } from '../settings';
+import { useSetting } from './EditProvider';
+import { refuse, targetOf, useSettingSave } from './useSave';
+
+export function escaped(text: string) {
+  return text.replace(/[&<>]/g, (character) => `&#${character.charCodeAt(0)};`);
+}
+
+export interface EditableTextProps {
+  value: string;
+  save: (next: string) => boolean;
+  label: string;
+  max: number;
+  target?: string;
+  as?: ElementType;
+  className?: string;
+  numeric?: boolean;
+  multiline?: boolean;
+  placeholder?: string;
+  focused?: boolean;
+  emptied?: () => void;
+  entered?: () => void;
+  left?: () => void;
+}
+
+function written(node: HTMLElement, multiline: boolean) {
+  return multiline
+    ? node.innerText
+        .replace(/\r/g, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim()
+    : (node.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+export function EditableText({
+  value,
+  save,
+  label,
+  max,
+  target,
+  as: Tag = 'span',
+  className,
+  numeric = false,
+  multiline = false,
+  placeholder = label,
+  focused = false,
+  emptied,
+  entered,
+  left,
+}: EditableTextProps) {
+  const element = useRef<HTMLElement>(null);
+  const [initial] = useState(() => ({ __html: escaped(value) }));
+
+  useLayoutEffect(() => {
+    const node = element.current;
+    if (node && document.activeElement !== node && written(node, multiline) !== value) {
+      node.textContent = value;
+    }
+  }, [value, multiline]);
+
+  useEffect(() => {
+    const node = element.current;
+    if (!node) {
+      return;
+    }
+    if (focused) {
+      node.focus();
+    }
+    const limit = (event: InputEvent) => {
+      if (!event.inputType.startsWith('insert')) {
+        return;
+      }
+      const incoming = event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
+      const selected = getSelection()?.toString().length ?? 0;
+      if ((node.textContent ?? '').length - selected + incoming.length > max) {
+        event.preventDefault();
+        refuse(`${label} holds ${max} characters.`);
+      }
+    };
+    node.addEventListener('beforeinput', limit);
+    return () => node.removeEventListener('beforeinput', limit);
+  }, [label, max, focused]);
+
+  return (
+    <Tag
+      ref={element}
+      className={className}
+      contentEditable="plaintext-only"
+      suppressContentEditableWarning
+      spellCheck={!numeric}
+      role="textbox"
+      aria-label={label}
+      aria-multiline={multiline}
+      inputMode={numeric ? 'numeric' : undefined}
+      enterKeyHint={multiline ? undefined : 'done'}
+      data-edit-text=""
+      data-edit-target={target}
+      data-placeholder={placeholder}
+      dangerouslySetInnerHTML={initial}
+      onBlur={(event: FocusEvent<HTMLElement>) => {
+        const node = event.currentTarget;
+        const text = written(node, multiline);
+        node.textContent = text !== value && save(text) ? text : value;
+        left?.();
+      }}
+      onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
+        const node = event.currentTarget;
+        if (event.key === 'Escape') {
+          event.stopPropagation();
+          node.textContent = value;
+          node.blur();
+        } else if (event.key === 'Enter' && (!multiline || event.ctrlKey || event.metaKey)) {
+          event.preventDefault();
+          node.blur();
+          entered?.();
+        } else if (event.key === 'Backspace' && emptied && node.textContent === '') {
+          event.preventDefault();
+          emptied();
+        }
+      }}
+    />
+  );
+}
+
+export function TextSetting({
+  setting,
+  as,
+  className,
+  placeholder,
+}: {
+  setting: KeyOfKind<'text'>;
+  as?: ElementType;
+  className?: string;
+  placeholder?: string;
+}) {
+  const { label, max } = SETTINGS[setting];
+  return (
+    <EditableText
+      value={useSetting(setting)}
+      save={useSettingSave(setting)}
+      label={label}
+      max={max}
+      target={targetOf({ kind: 'setting', key: setting })}
+      as={as}
+      className={className}
+      placeholder={placeholder}
+    />
+  );
+}
+
+export function NumberSetting({ setting }: { setting: KeyOfKind<'number'> }) {
+  const save = useSettingSave(setting);
+  const { label, max } = SETTINGS[setting];
+  return (
+    <EditableText
+      value={String(useSetting(setting))}
+      save={(text) => save(/^\d+$/.test(text) ? Number(text) : NaN)}
+      label={label}
+      max={String(max).length}
+      target={targetOf({ kind: 'setting', key: setting })}
+      numeric
+    />
+  );
+}

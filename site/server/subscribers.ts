@@ -16,7 +16,7 @@ import type { Directory } from '../app/types.ts';
 import type { Bus } from './bus.ts';
 import { transaction, type Database } from './db.ts';
 import { digestFor, nextDigestAt, spreadDue } from './digest.ts';
-import { excerptOf, renderEmail, type EmailInput, type EmailPost } from './emails.ts';
+import { excerptOf, previewEmail, renderEmail, type EmailInput, type EmailPost } from './emails.ts';
 import type { Jobs } from './jobs.ts';
 import type { Outgoing } from './mail.ts';
 import { sameSecret } from './sessions.ts';
@@ -526,7 +526,8 @@ export function createSubscribers(
     nextDigestAt: nextDigest,
 
     preview(kind: PreviewKind) {
-      return rendered(sample(kind));
+      const input = sample(kind);
+      return { ...rendered(input), ...previewEmail(input, deps.settings(), site()) };
     },
 
     sendTest(kind: PreviewKind, to: string) {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link } from 'react-router';
+import { useEditToggle } from '../editing';
 import { useRoot } from '../hub';
 import { accentStyle } from './kit/basics';
 
@@ -22,11 +23,11 @@ function Group({ entries, close }: { entries: Entry[]; close: () => void }) {
 
 export default function AccountMenu() {
   const root = useRoot();
-  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const wantsFocus = useRef(false);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const edit = useEditToggle();
   const viewer = root?.viewer ?? null;
   const member = viewer
     ? root!.directory.members.find(
@@ -98,10 +99,6 @@ export default function AccountMenu() {
   const mine: Entry[] = member
     ? [
         { to: member.path, label: 'your page' },
-        { to: `${member.path}/edit`, label: 'edit your page' },
-        ...(root!.directory.projects.some((project) => project.owner === member.handle)
-          ? [{ to: `${member.path}/edit?project`, label: 'edit your projects' }]
-          : []),
         { to: '/blog/mine', label: viewer?.owner ? 'every post' : 'your posts' },
         { to: '/blog/new', label: 'write a post' },
       ]
@@ -109,9 +106,8 @@ export default function AccountMenu() {
   const owner: Entry[] = viewer?.owner
     ? [
         { to: '/admin', label: 'admin' },
-        { to: `${pathname}?edit`, label: 'edit this page' },
         { to: '/messages', label: 'moderate messages' },
-        { to: '/admin#subscribers', label: 'subscribers' },
+        { to: '/admin#mail', label: 'mail and subscribers' },
         ...(import.meta.env.DEV ? [{ to: '/kit', label: 'kit' }] : []),
       ]
     : [];
@@ -151,6 +147,22 @@ export default function AccountMenu() {
               {viewer.owner && ' · owner'}
             </span>
           </div>
+          {edit.allowed && (
+            <>
+              <hr />
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                onClick={() => {
+                  close();
+                  edit.toggle();
+                }}
+              >
+                {edit.editing ? 'stop editing' : 'edit this page'}
+              </button>
+            </>
+          )}
           {mine.length > 0 && (
             <>
               <hr />

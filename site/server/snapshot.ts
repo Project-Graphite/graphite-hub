@@ -13,9 +13,9 @@ import type { Bus } from './bus.ts';
 import { json, type Database } from './db.ts';
 import { readPublished } from './posts.ts';
 import { readProjects, type ProjectRecord } from './projects.ts';
-import type { Settings } from './settings.ts';
+import { ACCENTS } from '../app/settings.ts';
 
-const TOPICS = new Set(['members', 'profiles', 'projects', 'releases', 'settings', 'posts']);
+const TOPICS = new Set(['members', 'profiles', 'projects', 'releases', 'posts']);
 
 type Block = { type: 'stack'; groups: StackGroup[] } | { type: 'links'; links: MemberLink[] };
 
@@ -147,7 +147,7 @@ function build(db: Database, palette: string[]): Directory {
   return { members, projects, releases, posts };
 }
 
-export function createSnapshot(db: Database, bus: Bus, settings: Settings) {
+export function createSnapshot(db: Database, bus: Bus) {
   let current: Directory | undefined;
   let healthy = false;
   bus.listen(({ event }) => {
@@ -159,7 +159,7 @@ export function createSnapshot(db: Database, bus: Bus, settings: Settings) {
     get() {
       if (!current) {
         healthy = false;
-        current = build(db, settings.get()['site.accents']);
+        current = build(db, ACCENTS);
         healthy = true;
       }
       return current;

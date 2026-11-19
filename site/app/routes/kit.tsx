@@ -1,8 +1,8 @@
 import { useState, type CSSProperties } from 'react';
 import type { Route } from './+types/kit';
 import { Avatar, Band, Button, Cover, Panel } from '../components/kit/basics';
-import { Confirm, Segmented, Sortable, Switch } from '../components/kit/controls';
-import { Console, Counters, ReleaseTimeline, Ticker } from '../components/kit/live';
+import { Confirm, Segmented } from '../components/kit/controls';
+import { Console, Counter, COUNTER_LABEL, ReleaseTimeline, Ticker } from '../components/kit/live';
 import { Orbit, People } from '../components/kit/members';
 import { Fact, PageHeader } from '../components/kit/page';
 import { ChangelogPanel, MembersPanel, RunningPanel } from '../components/kit/panels';
@@ -11,7 +11,7 @@ import { Page } from '../components/Shell';
 import Status from '../components/Status';
 import { useHub, useRoot } from '../hub';
 import { Field, Mark } from '../motion/canvases';
-import { COUNTERS, MOTION } from '../settings';
+import { ACCENTS, COUNTERS, MOTION } from '../settings';
 import { topicsFor } from '../topics';
 import type { ConsoleLine } from '../types';
 
@@ -52,84 +52,24 @@ const BANDS = [
 ] as const;
 
 function Controls() {
-  const [on, setOn] = useState(true);
   const [layout, setLayout] = useState('windows');
-  const [order, setOrder] = useState([
-    { id: 'members', on: true },
-    { id: 'projects', on: true },
-    { id: 'releases', on: false },
-  ]);
   const [chosen, setChosen] = useState(['deploy', 'release']);
-  const [level, setLevel] = useState(8);
   const [fired, setFired] = useState(0);
-  const accents = useRoot()!.settings['site.accents'];
   return (
     <div className="settings">
       <article className="setting">
         <div className="setting-head">
-          <h3 className="setting-label">Switch and segmented</h3>
+          <h3 className="setting-label">Segmented</h3>
         </div>
-        <div className="editor-row">
-          <Switch on={on} label="Sample switch" toggle={() => setOn(!on)} />
-          <Segmented
-            label="Layout"
-            options={[
-              ['windows', 'windows'],
-              ['rows', 'rows'],
-            ]}
-            value={layout}
-            choose={setLayout}
-          />
-        </div>
-      </article>
-      <article className="setting">
-        <div className="setting-head">
-          <h3 className="setting-label">Range</h3>
-        </div>
-        <div className="range" style={{ '--fill': `${(level / 20) * 100}%` } as CSSProperties}>
-          <input
-            type="range"
-            min={0}
-            max={20}
-            value={level}
-            aria-label="Sample range"
-            onChange={(event) => setLevel(Number(event.target.value))}
-          />
-          <output>{level}</output>
-        </div>
-      </article>
-      <article className="setting" data-wide>
-        <div className="setting-head">
-          <h3 className="setting-label">Sortable with switches</h3>
-          <span className="setting-state" data-state="saved">
-            <i />
-            saved
-          </span>
-        </div>
-        <Sortable
-          items={order}
-          keyOf={(item) => item.id}
-          labelOf={(item) => item.id}
-          dimmed={(item) => !item.on}
-          reorder={setOrder}
-        >
-          {(item) => (
-            <>
-              <span className="name">{item.id}</span>
-              <Switch
-                on={item.on}
-                label={`Show ${item.id}`}
-                toggle={() =>
-                  setOrder(
-                    order.map((other) =>
-                      other.id === item.id ? { ...other, on: !other.on } : other,
-                    ),
-                  )
-                }
-              />
-            </>
-          )}
-        </Sortable>
+        <Segmented
+          label="Layout"
+          options={[
+            ['windows', 'windows'],
+            ['rows', 'rows'],
+          ]}
+          value={layout}
+          choose={setLayout}
+        />
       </article>
       <article className="setting">
         <div className="setting-head">
@@ -159,7 +99,7 @@ function Controls() {
           <h3 className="setting-label">Swatches</h3>
         </div>
         <div className="swatches">
-          {accents.map((colour, index) => (
+          {ACCENTS.map((colour, index) => (
             <button
               key={colour}
               type="button"
@@ -260,7 +200,7 @@ export default function Kit({ loaderData }: Route.ComponentProps) {
           facts={
             <>
               <Fact value={BANDS.length} label="bands" />
-              <Fact value={settings['site.motion'].length} label={`of ${MOTION.length} motion`} />
+              <Fact value={MOTION.length} label="motion pieces" />
               <Fact value={hub.members.length} label="members" />
               <Fact value={hub.projects.length} label="projects" />
             </>
@@ -280,16 +220,23 @@ export default function Kit({ loaderData }: Route.ComponentProps) {
                   </Button>
                   <Button to="https://github.com/project-graphite">github ↗</Button>
                 </div>
-                <Counters
-                  counts={{
-                    members: hub.members.length,
-                    projects: hub.projects.length,
-                    live: running.length,
-                    releases: hub.releases.length,
-                    deploys: 6,
-                  }}
-                  shown={[...COUNTERS]}
-                />
+                <div className="counters">
+                  {COUNTERS.map((id) => (
+                    <Counter
+                      key={id}
+                      label={COUNTER_LABEL[id]}
+                      value={
+                        {
+                          members: hub.members.length,
+                          projects: hub.projects.length,
+                          live: running.length,
+                          releases: hub.releases.length,
+                          deploys: 6,
+                        }[id]
+                      }
+                    />
+                  ))}
+                </div>
               </div>
               <div className="mark">
                 <Mark />

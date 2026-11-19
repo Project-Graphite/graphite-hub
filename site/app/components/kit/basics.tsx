@@ -76,12 +76,14 @@ interface BandProps {
   title: ReactNode;
   description?: ReactNode;
   more?: { to: string; label: string };
+  action?: ReactNode;
+  nested?: boolean;
   children: ReactNode;
 }
 
-export function Band({ title, description, more, children }: BandProps) {
+export function Band({ title, description, more, action, nested, children }: BandProps) {
   return (
-    <section className="band">
+    <section className={nested ? 'band section' : 'band'}>
       <div className="band-head">
         <h2>{title}</h2>
         <div className="rule" />
@@ -91,6 +93,7 @@ export function Band({ title, description, more, children }: BandProps) {
             <span className="arrow">→</span>
           </Link>
         )}
+        {action}
         {description}
       </div>
       {children}

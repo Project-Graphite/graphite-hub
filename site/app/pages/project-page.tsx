@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import AuthorLink from '../components/AuthorLink';
 import { accentStyle, Avatar, Button, Cover, Panel } from '../components/kit/basics';
 import { ReadingBadge } from '../components/kit/live';
@@ -14,20 +14,45 @@ import { Page } from '../components/Shell';
 import Status from '../components/Status';
 import TagList from '../components/TagList';
 import type { Hub } from '../context';
+import { PageTools, useEditKit, usePendingProject, useSettings } from '../editing';
+import type { ProjectFields } from '../editing/contract';
 import { day, plural, shortTag } from '../format';
 import { useHub, useRoot } from '../hub';
 import { useView, useViews } from '../live';
 import { changelogPath } from '../model';
+import { uploadUrl } from '../profile';
+import { RAIL_RELEASES, TIMELINE_DAYS } from '../settings';
 import type { Deploy, Project } from '../types';
 
-export function loadProject({ reads, directory, viewer, presence }: Hub, project: Project) {
+export function loadProject(
+  { reads, directory, viewer, presence, projects }: Hub,
+  project: Project,
+) {
   const owner = directory.members.find((member) => member.handle === project.owner);
+  const record =
+    viewer && (viewer.owner || viewer.login.toLowerCase() === owner?.github.toLowerCase())
+      ? projects.read(project.slug)
+      : undefined;
   return {
     page: 'project' as const,
     reading: presence.reading(project.slug),
-    editable: Boolean(
-      viewer && (viewer.owner || viewer.login.toLowerCase() === owner?.github.toLowerCase()),
-    ),
+    fields: record
+      ? ({
+          name: record.name,
+          summary: record.summary,
+          tags: record.tags,
+          status: record.status,
+          listed: record.listed,
+          pinOrder: record.pinOrder,
+          showcase: record.showcase,
+          owner: record.owner,
+          authors: record.authors,
+          coverUpload: record.coverUpload,
+          accent: record.accent,
+          layout: record.layout,
+          feature: record.feature,
+        } satisfies ProjectFields)
+      : null,
     parent: project.parent ?? undefined,
     slug: project.slug,
     running: reads.running(directory).filter((running) => running.slug === project.slug),
@@ -48,12 +73,52 @@ function groupDeploys(deploys: Deploy[]) {
   }, []);
 }
 
+function drafted(project: Project, fields: Partial<ProjectFields>): Project {
+  const { coverUpload, feature, ...direct } = fields;
+  return {
+    ...project,
+    ...direct,
+    ...('pinOrder' in fields && { pinned: fields.pinOrder !== null }),
+    ...('coverUpload' in fields && {
+      coverUrl: coverUpload ? uploadUrl(coverUpload, 'cover') : null,
+    }),
+    ...(feature && {
+      feature: {
+        note: feature.note,
+        screenshotUrl: feature.screenshot ? uploadUrl(feature.screenshot, 'screenshot') : null,
+        posts: feature.posts,
+      },
+    }),
+  };
+}
+
+const STUDY = ['problem', 'approach', 'outcome'] as const;
+
 export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof loadProject> }) {
   const hub = useHub();
-  const settings = useRoot()!.settings;
+  const root = useRoot()!;
+  const settings = useSettings();
+  const kit = useEditKit();
+  const { pathname } = useLocation();
+  const pending = usePendingProject(loaderData.slug);
   const { childProjects, memberByHandle, memberByGithub, projectByRoute, projectBySlug } = hub;
-  const project = projectByRoute(loaderData.parent, loaderData.slug)!;
+  const project = drafted(projectByRoute(loaderData.parent, loaderData.slug)!, pending);
   const owner = memberByHandle(project.owner);
+  const edit =
+    kit && loaderData.fields
+      ? kit.projectParts(
+          kit.projectEditor(project.slug, { ...loaderData.fields, ...pending }),
+          project,
+          {
+            owner,
+            members: hub.members,
+            posts: hub.posts,
+            admin: Boolean(root.viewer?.owner),
+            pathname,
+            nextPin: Math.max(-1, ...hub.projects.map((other) => other.pinOrder ?? -1)) + 1,
+          },
+        )
+      : null;
   const parent = project.parent ? projectBySlug(project.parent) : undefined;
   const children = childProjects(project.slug);
   const releases = hub.releasesForProject(project);
@@ -62,8 +127,15 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
   const deploys = groupDeploys(loaderData.deploys);
   const linked = project.feature.posts.flatMap((id) => hub.postById(id) ?? []);
   const writing = hub.postsAbout(project);
-  const views = useViews(useRoot()!.views)('project', project.slug);
+  const views = useViews(root.views)('project', project.slug);
   useView('project', project.slug);
+  const art = (
+    <Cover name={project.name} seed={project.slug} accent={accent} image={project.coverUrl} />
+  );
+  const cover = project.coverUrl && <img className="member-cover" src={project.coverUrl} alt="" />;
+  const screenshot = project.feature.screenshotUrl && (
+    <img src={project.feature.screenshotUrl} alt="" loading="lazy" />
+  );
 
   return (
     <Page
@@ -71,14 +143,14 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
         <>
           {loaderData.running.length > 0 && <RunningPanel running={loaderData.running} />}
           <ChangelogPanel
-            releases={releases.slice(0, settings['rail.changelog.count'] + 1)}
+            releases={releases.slice(0, RAIL_RELEASES + 1)}
             projectOf={(release) => projectBySlug(release.project)}
           />
           <SubscribePanel
             scope={{ kind: 'project', slug: project.slug }}
             title={`follow ${project.name}`}
           />
-          {authors.length > 0 && (
+          {(authors.length > 0 || edit?.builders) && (
             <Panel title="built by">
               <div className="panel-list">
                 {authors.map((author) => (
@@ -91,6 +163,7 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
                   </Link>
                 ))}
               </div>
+              {edit?.builders}
             </Panel>
           )}
         </>
@@ -102,15 +175,12 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
             project.layout === 'window' ? (
               <div className="window">
                 <WindowBar project={project} />
-                <Cover
-                  name={project.name}
-                  seed={project.slug}
-                  accent={accent}
-                  image={project.coverUrl}
-                />
+                {edit ? edit.cover(art) : art}
               </div>
+            ) : edit ? (
+              edit.cover(cover, 'cover-edit')
             ) : (
-              project.coverUrl && <img className="member-cover" src={project.coverUrl} alt="" />
+              cover
             )
           }
           path={
@@ -118,7 +188,7 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
               /
               {parent && (
                 <>
-                  <Link to={parent.path} className="hover:text-ink hover:underline">
+                  <Link to={parent.path} className="crumb">
                     {parent.slug}
                   </Link>
                   /
@@ -127,20 +197,15 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
               {project.slug}
             </>
           }
-          title={project.name}
+          title={edit ? edit.title : project.name}
           aside={
             <>
-              <Status status={project.status} />
+              {edit ? edit.status : <Status status={project.status} />}
               <ReadingBadge id={project.slug} initial={loaderData.reading} />
             </>
           }
           actions={
             <>
-              {loaderData.editable && owner && (
-                <Button to={`${owner.path}/edit?project=${project.slug}`} primary>
-                  edit
-                </Button>
-              )}
               {project.url && <Button to={project.url}>visit ↗</Button>}
               <Button to={project.repoUrl}>source ↗</Button>
             </>
@@ -154,19 +219,17 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
             </>
           }
         >
-          <p className="lede">{project.summary}</p>
-          <TagList tags={project.tags} className="mt-4.5" />
+          {edit ? edit.summary : <p className="lede">{project.summary}</p>}
+          {edit ? edit.tags : <TagList tags={project.tags} className="project-tags" />}
         </PageHeader>
 
-        {(project.feature.note || project.feature.screenshotUrl || linked.length > 0) && (
+        {(edit || project.feature.note || screenshot || linked.length > 0) && (
           <Section label="feature">
             <div className="feature">
-              {project.feature.screenshotUrl && (
-                <img src={project.feature.screenshotUrl} alt="" loading="lazy" />
-              )}
-              {project.feature.note && (
-                <p className="whitespace-pre-line text-muted">{project.feature.note}</p>
-              )}
+              {edit ? edit.shot(screenshot) : screenshot}
+              {edit
+                ? edit.note
+                : project.feature.note && <p className="prose-block">{project.feature.note}</p>}
               {linked.length > 0 && (
                 <div className="linked">
                   {linked.map((post) => (
@@ -174,6 +237,7 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
                   ))}
                 </div>
               )}
+              {edit?.links}
             </div>
           </Section>
         )}
@@ -205,7 +269,7 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
               projectOf={(release) => projectBySlug(release.project)}
               accentOf={() => accent || 'var(--color-muted)'}
               today={loaderData.today}
-              days={settings['home.timeline.days']}
+              days={TIMELINE_DAYS}
               showProject={children.length > 0}
             />
           </Section>
@@ -241,22 +305,20 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
           </Section>
         )}
 
-        {project.showcase && (
-          <Section label="case study">
-            <div className="study">
-              <div>
-                <h3>problem</h3>
-                <p>{project.showcase.problem}</p>
+        {(project.showcase || edit) && (
+          <Section label="case study" action={edit?.studyAction}>
+            {project.showcase ? (
+              <div className="study">
+                {STUDY.map((part) => (
+                  <div key={part}>
+                    <h3>{part}</h3>
+                    {edit?.study ? edit.study[part] : <p>{project.showcase![part]}</p>}
+                  </div>
+                ))}
               </div>
-              <div>
-                <h3>approach</h3>
-                <p>{project.showcase.approach}</p>
-              </div>
-              <div>
-                <h3>outcome</h3>
-                <p>{project.showcase.outcome}</p>
-              </div>
-            </div>
+            ) : (
+              edit?.seed
+            )}
           </Section>
         )}
 
@@ -275,40 +337,29 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
             <div>
               <dt>maintained by</dt>
               <dd>
-                {owner ? (
-                  <Link to={owner.path} className="hover:underline">
-                    {owner.name}
-                  </Link>
-                ) : (
-                  project.owner
-                )}
+                {edit?.maintainer ||
+                  (owner ? <Link to={owner.path}>{owner.name}</Link> : project.owner)}
               </dd>
             </div>
             {project.url && (
               <div>
                 <dt>running at</dt>
                 <dd>
-                  <a href={project.url} className="hover:underline">
-                    {project.url.replace('https://', '')} ↗
-                  </a>
+                  <a href={project.url}>{project.url.replace('https://', '')} ↗</a>
                 </dd>
               </div>
             )}
             <div>
               <dt>source</dt>
               <dd>
-                <a href={project.repoUrl} className="hover:underline">
-                  {project.repo} ↗
-                </a>
+                <a href={project.repoUrl}>{project.repo} ↗</a>
               </dd>
             </div>
             {parent && (
               <div>
                 <dt>part of</dt>
                 <dd>
-                  <Link to={parent.path} className="hover:underline">
-                    {parent.name}
-                  </Link>
+                  <Link to={parent.path}>{parent.name}</Link>
                 </dd>
               </div>
             )}
@@ -317,19 +368,20 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
 
         {project.showcase && (
           <Section label="contributions">
-            <div className="grid gap-5">
-              {project.showcase.contributions.map((contribution) => (
-                <article key={contribution.github} className="max-w-[56ch]">
-                  <h3 className="m-0 text-base font-semibold">
-                    <AuthorLink github={contribution.github} className="text-ink hover:underline" />
+            <div className="contributions">
+              {project.showcase.contributions.map((contribution, index) => (
+                <article key={contribution.github}>
+                  <h3>
+                    <AuthorLink github={contribution.github} className="contributor" />
                   </h3>
-                  <p className="mt-2 mb-0 text-muted">{contribution.summary}</p>
+                  {edit ? edit.contribution(index) : <p>{contribution.summary}</p>}
                 </article>
               ))}
             </div>
           </Section>
         )}
       </div>
+      {edit && <PageTools>{edit.menu}</PageTools>}
     </Page>
   );
 }
