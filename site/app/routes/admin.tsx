@@ -8,15 +8,15 @@ import { Band } from '../components/kit/basics';
 import { Fact, PageHeader } from '../components/kit/page';
 import { Page } from '../components/Shell';
 import { hubContext, type Hub } from '../context';
-import { EverySetting, type EditHandle } from '../editing';
+import { EverySetting } from '../editing';
 import { plural } from '../format';
 import { useRoot } from '../hub';
 import { validEmail } from '../subscribe';
-import { topicsFor, type LiveHandle } from '../topics';
+import { topicsFor } from '../topics';
 
 const Mail = lazy(() => import('../admin/Mail'));
 
-export const handle: LiveHandle & EditHandle = { ...topicsFor('admin'), editing: true };
+export const handle = topicsFor('admin');
 
 function owner(hub: Hub) {
   if (!hub.viewer?.owner) {

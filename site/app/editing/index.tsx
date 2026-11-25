@@ -14,7 +14,6 @@ export {
   useSetting,
   useSettings,
   useSiteKit,
-  type EditHandle,
 } from './EditProvider';
 export type { ProfileEditor } from './ProfileBlocks';
 export type { ProjectEditor } from './ProjectEditing';

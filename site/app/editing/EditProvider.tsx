@@ -26,10 +26,6 @@ export interface PendingEdit {
 
 export const pendingEdits = createStore<PendingEdit[]>([]);
 
-export interface EditHandle {
-  editing?: boolean;
-}
-
 const EditContext = createContext<{
   allowed: boolean;
   pinned: boolean;
@@ -111,7 +107,7 @@ export function EditProvider({ children }: { children: ReactNode }) {
   const allowed =
     Boolean(root) && mayEdit(root!.viewer, root!.directory, pathname.replace(/(.)\/$/, ''));
   const [params] = useSearchParams();
-  const pinned = useMatches().some((match) => (match.handle as EditHandle | undefined)?.editing);
+  const pinned = useMatches().some((match) => match.id === 'routes/admin');
   const wanted = allowed && (pinned || params.has('edit'));
   const [kit, setKit] = useState<Kit | null>(null);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
