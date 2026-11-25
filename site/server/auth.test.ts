@@ -193,6 +193,15 @@ describe('clientAddress', () => {
     );
   });
 
+  it("trusts Cloudflare's published ranges before any refresh has answered", () => {
+    for (const edge of ['104.16.0.1', '162.159.1.1', '2a06:98c0::1']) {
+      assert.equal(
+        clientAddress(request({ 'x-forwarded-for': edge, 'cf-connecting-ip': '198.51.100.4' })),
+        '198.51.100.4',
+      );
+    }
+  });
+
   it('uses the socket address for direct internal calls', () => {
     assert.equal(
       clientAddress(request({ 'cf-connecting-ip': '198.51.100.4' }, '::ffff:172.18.0.9'), ranges),
