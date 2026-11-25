@@ -1,13 +1,11 @@
 import { useEffect } from 'react';
-import { useNavigate, useRevalidator } from 'react-router';
+import { useLocation, useNavigate, useRevalidator } from 'react-router';
 import { Icon } from './icons';
 import { useRoot } from '../hub';
 import { typing, useEditToggle } from './EditProvider';
 import { History } from './History';
 import { PageMenu } from './PageMenu';
-import { open, step, useSaveStatus, useUndo } from './useSave';
-
-const DONE = { edit: 'saved', undo: 'undone', redo: 'redone' };
+import { open, step, useSaveStatus, useUndo, visit } from './useSave';
 
 function onKey(event: KeyboardEvent) {
   const key = event.key.toLowerCase();
@@ -25,13 +23,16 @@ export function EditBar({ menu }: { menu: (panel: HTMLElement | null) => void })
   const csrf = useRoot()?.csrf ?? '';
   const { revalidate } = useRevalidator();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   useEffect(() => {
     open({
       csrf,
       revalidate,
-      navigate: (path) => navigate(path, { replace: true, preventScrollReset: true }),
+      navigate: (path) =>
+        navigate(path, { replace: true, preventScrollReset: true, defaultShouldRevalidate: true }),
     });
   }, [csrf, revalidate, navigate]);
+  useEffect(() => visit(pathname), [pathname]);
   useEffect(() => {
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
@@ -45,7 +46,7 @@ export function EditBar({ menu }: { menu: (panel: HTMLElement | null) => void })
         {status.state === 'saving' && 'saving'}
         {status.state === 'saved' && (
           <>
-            {DONE[status.origin]}
+            {{ edit: 'saved', undo: 'undone', redo: 'redone' }[status.origin]}
             <span className="edit-what">{status.label}</span>
           </>
         )}

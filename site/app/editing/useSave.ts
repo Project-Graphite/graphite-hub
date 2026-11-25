@@ -14,6 +14,7 @@ interface Queued {
   id: number;
   change: Change;
   origin: Origin;
+  page: string;
 }
 
 export interface Session {
@@ -28,17 +29,45 @@ export type SaveStatus =
   | { state: 'saved'; label: string; origin: Origin }
   | { state: 'refused'; reason: string };
 
-const HOLD_MS = 1000;
-
 const status = createStore<SaveStatus>({ state: 'idle' });
 const stacks = createStore<{ undo: Change[]; redo: Change[] }>({ undo: [], redo: [] });
 const queue: Queued[] = [];
+let sending = 0;
 let refusal: string | null = null;
+let settled: SaveStatus = { state: 'idle' };
 let nextId = 1;
+let page = '';
 let session: Session | undefined;
 
 export function open(next: Session) {
   session = next;
+}
+
+export function visit(path: string) {
+  page = path;
+  return () => {
+    if (page === path) {
+      page = '';
+      stacks.set({ undo: [], redo: [] });
+    }
+  };
+}
+
+function idle() {
+  return queue.length === 0 && sending === 0;
+}
+
+function settle() {
+  if (idle()) {
+    status.set(refusal === null ? settled : { state: 'refused', reason: refusal });
+  }
+}
+
+function begin() {
+  if (status.get().state !== 'saving') {
+    refusal = null;
+  }
+  status.set({ state: 'saving' });
 }
 
 export const beforeChange = new Set<() => void>();
@@ -108,9 +137,12 @@ function send(entry: Queued) {
 }
 
 export async function upload(target: EditTarget, kind: UploadKind, file: Blob) {
-  status.set({ state: 'saving' });
+  begin();
+  sending++;
   const result = await post('/edit/upload', { target: targetOf(target), kind, file });
+  sending--;
   if ('upload' in result) {
+    setTimeout(settle);
     return result.upload;
   }
   refuse('ok' in result && !result.ok ? result.error : 'The image was not stored.');
@@ -118,17 +150,25 @@ export async function upload(target: EditTarget, kind: UploadKind, file: Blob) {
 }
 
 export async function perform(label: string, path: string, fields: Record<string, string>) {
-  status.set({ state: 'saving' });
+  begin();
+  sending++;
   const result = await post(path, fields);
   if ('error' in result) {
+    sending--;
     refuse(result.error);
     return false;
   }
   await session!.revalidate();
-  status.set({ state: 'saved', label, origin: 'edit' });
+  sending--;
+  settled = { state: 'saved', label, origin: 'edit' };
+  settle();
   return true;
 }
-function record({ change, origin }: Queued, saved: boolean) {
+
+function record({ change, origin, page: from }: Queued, saved: boolean) {
+  if (from !== page) {
+    return;
+  }
   const { undo, redo } = stacks.get();
   if (origin === 'edit') {
     if (saved) {
@@ -149,29 +189,29 @@ async function run() {
     record(entry, result.ok);
     if (result.ok) {
       const { change, origin } = entry;
-      await ('moves' in change && change.moves
-        ? session!.navigate(change.moves[origin === 'undo' ? 1 : 0])
-        : session!.revalidate());
+      settled = { state: 'saved', label: change.label, origin };
+      if ('moves' in change && change.moves) {
+        const path = change.moves[origin === 'undo' ? 1 : 0];
+        if (entry.page === page) {
+          page = path.split('?')[0];
+        }
+        await session!.navigate(path);
+      } else {
+        await session!.revalidate();
+      }
     } else {
       refusal = result.error;
     }
     queue.shift();
     setTimeout(
       () => pendingEdits.set(pendingEdits.get().filter((edit) => edit.id !== entry.id)),
-      result.ok ? HOLD_MS : 0,
+      result.ok ? 1000 : 0,
     );
-    if (queue.length === 0) {
-      status.set(
-        refusal === null
-          ? { state: 'saved', label: entry.change.label, origin: entry.origin }
-          : { state: 'refused', reason: refusal },
-      );
-    }
+    settle();
   }
 }
 
-function enqueue(entry: Omit<Queued, 'id'>) {
-  refusal = null;
+function enqueue(entry: Omit<Queued, 'id' | 'page'>) {
   for (const snapshot of beforeChange) {
     snapshot();
   }
@@ -203,7 +243,8 @@ function enqueue(entry: Omit<Queued, 'id'>) {
       ),
     ...shown(entry).map((patch) => ({ id, patch })),
   ]);
-  queue.push({ ...entry, id });
+  begin();
+  queue.push({ ...entry, id, page });
   if (queue.length === 1) {
     void run();
   }
@@ -211,9 +252,7 @@ function enqueue(entry: Omit<Queued, 'id'>) {
 
 export function refuse(reason: string) {
   refusal = reason;
-  if (queue.length === 0) {
-    status.set({ state: 'refused', reason });
-  }
+  settle();
 }
 
 export function useSaveStatus() {
