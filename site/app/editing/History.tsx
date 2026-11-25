@@ -3,7 +3,7 @@ import { clock, day } from '../format';
 import { SETTINGS } from '../settings';
 import type { EditTarget, EditVersion } from './contract';
 import { usePopover } from './Picker';
-import { commit, targetOf } from './useSave';
+import { commit, refuse, targetOf } from './useSave';
 
 function labelOf(target: EditTarget) {
   switch (target.kind) {
@@ -18,7 +18,7 @@ function labelOf(target: EditTarget) {
 
 export function History() {
   const [versions, setVersions] = useState<EditVersion[] | null>(null);
-  const { id, trigger, panel } = usePopover<HTMLDivElement>(async () => {
+  const { id, trigger, panel } = usePopover<HTMLDivElement>(async (opened) => {
     const targets = new Set(
       [...document.querySelectorAll<HTMLElement>('[data-edit-target]')].map(
         (node) => node.dataset.editTarget!,
@@ -26,9 +26,16 @@ export function History() {
     );
     const response = await fetch(
       `/edit/history?${new URLSearchParams([...targets].map((target) => ['target', target]))}`,
-    );
-    setVersions(
-      response.ok ? ((await response.json()) as { versions: EditVersion[] }).versions : [],
+    ).catch(() => null);
+    if (response?.ok) {
+      setVersions(((await response.json()) as { versions: EditVersion[] }).versions);
+      return;
+    }
+    opened.hidePopover();
+    refuse(
+      response
+        ? `The server answered ${response.status}, so the history is not shown.`
+        : 'The server did not answer, so the history is not shown. Try again.',
     );
   });
   const current = (target: EditTarget) =>
