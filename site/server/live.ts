@@ -120,6 +120,10 @@ interface Stream {
   end(): void;
 }
 
+export function ownerOnly(event: HubEvent) {
+  return !event.public && event.topic !== 'posts';
+}
+
 export function signedOut(stream: Pick<Stream, 'member' | 'login'>, event: HubEvent) {
   return (
     event.topic === 'sessions' &&
@@ -206,7 +210,11 @@ export function createLive(
     const waiting: Delivery[] = [];
     const client = createClient(write, topics, Boolean(signedIn), lastId);
     const stream: Stream = {
-      offer: client.offer,
+      offer(delivery) {
+        if (signedIn?.session.owner || !ownerOnly(delivery.event)) {
+          client.offer(delivery);
+        }
+      },
       push: client.push,
       member: Boolean(signedIn),
       login: signedIn?.session.login,
