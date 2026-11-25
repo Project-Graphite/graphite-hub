@@ -1,7 +1,5 @@
 import { useRef, useState, type DragEvent, type ReactNode } from 'react';
 
-const TYPES = 'image/jpeg,image/png,image/webp,image/gif';
-
 interface EditableImageProps {
   label: string;
   store: (file: File) => Promise<unknown>;
@@ -81,7 +79,7 @@ export function EditableImage({
       <input
         ref={input}
         type="file"
-        accept={TYPES}
+        accept="image/jpeg,image/png,image/webp,image/gif"
         multiple={multiple}
         hidden
         onChange={(event) => {

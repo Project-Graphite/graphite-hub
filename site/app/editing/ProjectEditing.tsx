@@ -10,8 +10,6 @@ import { EditableText } from './EditableText';
 import { Choices, Picker } from './Picker';
 import { commit, refuse, targetOf, upload } from './useSave';
 
-const TAG = /^[a-z0-9][a-z0-9+.-]*$/;
-
 function problem({ name, summary, tags, feature }: Partial<ProjectFields>) {
   const { name: named, summary: summed } = PROJECT_LIMITS;
   if (name !== undefined && (name.length < named.min || name.length > named.max)) {
@@ -20,7 +18,7 @@ function problem({ name, summary, tags, feature }: Partial<ProjectFields>) {
   if (summary !== undefined && (summary.length < summed.min || summary.length > summed.max)) {
     return `A summary is ${summed.min} to ${summed.max} characters.`;
   }
-  if (tags?.some((tag) => !TAG.test(tag))) {
+  if (tags?.some((tag) => !/^[a-z0-9][a-z0-9+.-]*$/.test(tag))) {
     return 'A tag is lowercase letters, digits, dots, dashes or plus signs.';
   }
   if (feature && feature.note.length > PROJECT_LIMITS.note) {

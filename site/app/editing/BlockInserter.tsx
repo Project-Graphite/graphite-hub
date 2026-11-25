@@ -2,8 +2,6 @@ import { Icon } from './icons';
 import { BLOCK_LABEL, BLOCK_TYPES, type BlockType } from '../profile';
 import { usePopover } from './Picker';
 
-const REPEATABLE: BlockType[] = ['gallery', 'text', 'quote', 'embed'];
-
 export function BlockInserter({
   present,
   insert,
@@ -44,21 +42,21 @@ export function BlockInserter({
           }
         }}
       >
-        {BLOCK_TYPES.filter((type) => REPEATABLE.includes(type) || !present.includes(type)).map(
-          (type) => (
-            <button
-              key={type}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                panel.current?.hidePopover();
-                insert(type);
-              }}
-            >
-              {BLOCK_LABEL[type]}
-            </button>
-          ),
-        )}
+        {BLOCK_TYPES.filter(
+          (type) => ['gallery', 'text', 'quote', 'embed'].includes(type) || !present.includes(type),
+        ).map((type) => (
+          <button
+            key={type}
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              panel.current?.hidePopover();
+              insert(type);
+            }}
+          >
+            {BLOCK_LABEL[type]}
+          </button>
+        ))}
       </div>
     </div>
   );
