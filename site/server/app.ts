@@ -11,7 +11,7 @@ import type { Database } from './db.ts';
 import { recordDeploy, validReport } from './deploys.ts';
 import { clientError, describe, httpStatus, type Capture } from './errors.ts';
 import { validSignature } from './github.ts';
-import { contentSecurityPolicy, securityHeaders, unslashed } from './headers.ts';
+import { bodyLimit, contentSecurityPolicy, securityHeaders, unslashed } from './headers.ts';
 import { createVerifier } from './internal.ts';
 import type { Live } from './live.ts';
 import { log } from './log.ts';
@@ -267,6 +267,7 @@ export function createApp(
     app.use(express.static('build/client', { maxAge: '1h', index: false, redirect: false }));
   }
 
+  app.use(bodyLimit);
   app.all(
     '/{*path}',
     createRequestHandler({
