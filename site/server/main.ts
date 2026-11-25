@@ -48,7 +48,9 @@ const bus = createBus(db, redis);
 const capture = createErrors(db, bus, alertOwner);
 const sessions = createSessions(redis, config.sessionSecret);
 const auth = createAuth(sessions, redis);
-const presence = createPresence(redis, bus);
+const presence = createPresence(redis, bus, (handle) =>
+  snapshot.get().members.some((member) => member.handle === handle && member.listed),
+);
 const live = createLive(bus, auth, presence, {
   handleOf: (login) =>
     db

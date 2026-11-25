@@ -119,6 +119,18 @@ describe('posts', () => {
     assert.deepEqual([...posts.bodies([])], []);
   });
 
+  it('keeps the published line of an unlisted author off the public console', async () => {
+    const { db, posts, recorded } = setup();
+    db.prepare(
+      "INSERT INTO profiles (handle, listed, blocks, updated_at) VALUES ('omar', 0, '[]', '2026-01-01')",
+    ).run();
+    const id = await posts.create('omar', 'omar', null);
+    await posts.save(id, { ...fields, editors: [] }, 'omar', manages);
+    await posts.publish(id, 'omar');
+    assert.equal(recorded[0].kind, 'post');
+    assert.equal(recorded[0].public, false);
+  });
+
   it('leaves a scheduled post untouched while the bus is down, so the job publishes it later', async () => {
     const { db, posts, link, announced, recorded } = setup();
     const id = await posts.create('amrmscll', 'amrmscll', null);

@@ -137,6 +137,16 @@ describe('payload', () => {
     assert.ok(!('event' in payload(release, false)));
     assert.deepEqual((payload(release, true) as { event?: HubEvent }).event, release);
   });
+
+  it('gives visitors the public detail of a patched topic when the event carries one', () => {
+    const presence = {
+      ...event('presence'),
+      detail: { here: 2, online: ['amrmscll', 'hidden'] },
+      publicDetail: { here: 2, online: ['amrmscll'] },
+    };
+    assert.deepEqual(payload(presence, false).data, { here: 2, online: ['amrmscll'] });
+    assert.deepEqual(payload(presence, true).data, { here: 2, online: ['amrmscll', 'hidden'] });
+  });
 });
 
 describe('console lines', () => {

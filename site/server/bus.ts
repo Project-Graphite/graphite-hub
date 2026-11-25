@@ -10,6 +10,7 @@ export interface HubEvent {
   summary: string;
   actor?: string;
   detail: Record<string, unknown>;
+  publicDetail?: Record<string, unknown>;
   at: string;
 }
 

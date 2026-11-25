@@ -12,7 +12,12 @@ export interface Tab {
   country?: string;
 }
 
-export function createPresence(redis: Redis, bus: Bus, now = () => Date.now()) {
+export function createPresence(
+  redis: Redis,
+  bus: Bus,
+  listed: (handle: string) => boolean,
+  now = () => Date.now(),
+) {
   const tabs = new Map<string, Tab>();
   const last = {
     site: { here: 0, online: [] as string[] } satisfies Site,
@@ -34,7 +39,14 @@ export function createPresence(redis: Redis, bus: Bus, now = () => Date.now()) {
     await redis.zadd(key, String(now()), member);
   }
 
-  async function publish(topic: string, key: string | undefined, detail: Record<string, unknown>) {
+  const forVisitors = ({ here, online }: Site) => ({ here, online: online.filter(listed) });
+
+  async function publish(
+    topic: string,
+    key: string | undefined,
+    detail: Record<string, unknown>,
+    publicDetail?: Record<string, unknown>,
+  ) {
     await bus.publish({
       topic,
       key,
@@ -42,6 +54,7 @@ export function createPresence(redis: Redis, bus: Bus, now = () => Date.now()) {
       public: true,
       summary: `${topic} changed`,
       detail,
+      publicDetail,
       at: new Date(now()).toISOString(),
     });
   }
@@ -55,7 +68,7 @@ export function createPresence(redis: Redis, bus: Bus, now = () => Date.now()) {
       return;
     }
     last.site = { here, online };
-    await publish('presence', undefined, { here, online });
+    await publish('presence', undefined, { here, online }, forVisitors(last.site));
   }
 
   async function reading(key: string) {
@@ -173,7 +186,7 @@ export function createPresence(redis: Redis, bus: Bus, now = () => Date.now()) {
       clearInterval(sweeper);
     },
 
-    current: (): Site => last.site,
+    current: (signedIn: boolean): Site => (signedIn ? last.site : forVisitors(last.site)),
     reading: (key: string) => last.reading.get(key) ?? 0,
     countries: (): Country[] =>
       [...last.map]

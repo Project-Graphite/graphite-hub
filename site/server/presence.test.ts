@@ -7,7 +7,12 @@ function setup() {
   let now = 1_762_500_000_000;
   const redis = fakeRedis();
   const { bus, published } = recordingBus();
-  const presence = createPresence(redis, bus, () => now);
+  const presence = createPresence(
+    redis,
+    bus,
+    (handle) => handle !== 'hidden',
+    () => now,
+  );
   return { presence, published, redis, advance: (ms: number) => (now += ms) };
 }
 
@@ -25,9 +30,20 @@ describe('presence', () => {
     await presence.leave('t2');
     assert.deepEqual(last(published, 'presence'), { here: 2, online: ['amrmscll'] });
     await presence.leave('t3');
-    assert.deepEqual(presence.current(), { here: 1, online: [] });
+    assert.deepEqual(presence.current(true), { here: 1, online: [] });
     await presence.touch('t1');
     assert.equal(published.filter((event) => event.topic === 'presence').length, 5);
+  });
+
+  it('shows visitors only listed members online, and members everyone', async () => {
+    const { presence, published } = setup();
+    await presence.join('t1', { handle: 'amrmscll' });
+    await presence.join('t2', { handle: 'hidden' });
+    const event = published.filter((event) => event.topic === 'presence').at(-1)!;
+    assert.deepEqual(event.detail, { here: 2, online: ['amrmscll', 'hidden'] });
+    assert.deepEqual(event.publicDetail, { here: 2, online: ['amrmscll'] });
+    assert.deepEqual(presence.current(true).online, ['amrmscll', 'hidden']);
+    assert.deepEqual(presence.current(false).online, ['amrmscll']);
   });
 
   it('counts readers per key and forgets a tab that stops touching', async () => {
@@ -69,10 +85,15 @@ describe('presence', () => {
   it("forgets the previous process's tabs on start and keeps the map fading", async () => {
     const { presence, redis } = setup();
     await presence.join('t1', { reading: 'post-1', handle: 'amrmscll', country: 'DE' });
-    const restarted = createPresence(redis, recordingBus().bus, () => 1_762_500_005_000);
+    const restarted = createPresence(
+      redis,
+      recordingBus().bus,
+      () => true,
+      () => 1_762_500_005_000,
+    );
     await restarted.start();
     restarted.stop();
-    assert.deepEqual(restarted.current(), { here: 0, online: [] });
+    assert.deepEqual(restarted.current(true), { here: 0, online: [] });
     assert.equal(restarted.reading('post-1'), 0);
     assert.deepEqual(restarted.countries(), [{ code: 'DE', count: 1 }]);
     assert.deepEqual(redis.keys(), ['map:countries']);

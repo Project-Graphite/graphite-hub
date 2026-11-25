@@ -54,7 +54,9 @@ export function payload(event: HubEvent, member: boolean, line?: number) {
     key: event.key,
     kind: event.kind,
     console: projected && { id: String(line), ...projected },
-    ...(PATCHED.has(event.topic as Topic) ? { data: event.detail } : {}),
+    ...(PATCHED.has(event.topic as Topic)
+      ? { data: member ? event.detail : (event.publicDetail ?? event.detail) }
+      : {}),
   };
   return member ? { ...shared, event } : shared;
 }

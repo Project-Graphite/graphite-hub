@@ -216,7 +216,13 @@ export function createPosts(
       topic: 'posts',
       key: id,
       kind: 'post',
-      public: true,
+      public: Boolean(
+        db
+          .prepare(
+            'SELECT 1 FROM members m LEFT JOIN profiles p USING (handle) WHERE m.handle = ? AND coalesce(p.listed, 1) = 1',
+          )
+          .get(post.author),
+      ),
       actor: by,
       summary: `${post.author} published “${post.title}”`,
       detail: {
