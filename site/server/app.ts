@@ -129,19 +129,21 @@ export function createApp(
     async (request, response) => {
       const delivery = String(request.headers['x-github-delivery'] ?? '');
       const event = String(request.headers['x-github-event'] ?? '');
-      if (!(await slidingLimit(redis, 'webhook', 600, 60_000))) {
-        response.status(429).end();
-        return;
-      }
-      if (
-        !config.webhookSecret ||
-        !delivery ||
-        !validSignature(
+      const signed = Boolean(
+        config.webhookSecret &&
+        delivery &&
+        Buffer.isBuffer(request.body) &&
+        validSignature(
           config.webhookSecret,
           request.body,
           request.headers['x-hub-signature-256'] as string | undefined,
-        )
-      ) {
+        ),
+      );
+      if (!(await slidingLimit(redis, signed ? 'webhook' : 'webhook-refused', 600, 60_000))) {
+        response.status(429).end();
+        return;
+      }
+      if (!signed) {
         response.status(404).end();
         return;
       }
