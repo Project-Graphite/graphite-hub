@@ -164,6 +164,12 @@ describe('sign-in helpers', () => {
     assert.ok(!sameOrigin(request({ origin: 'https://evil.example' })));
     assert.ok(!sameOrigin(request({})));
   });
+
+  it('skips a cookie that does not decode and keeps the rest', () => {
+    assert.deepEqual(cookies(request({ cookie: 'tracker=50%; hub_session=abc%3D' })), {
+      hub_session: 'abc=',
+    });
+  });
 });
 
 describe('clientAddress', () => {
