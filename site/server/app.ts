@@ -4,6 +4,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { RouterContextProvider, type RouterContext, type ServerBuild } from 'react-router';
 import type { Hub } from '../app/context.ts';
 import { publicDirectory } from '../app/model.ts';
+import { withoutLinkToken } from '../app/subscribe.ts';
 import type { Auth } from './auth.ts';
 import type { Bus } from './bus.ts';
 import { config } from './config.ts';
@@ -97,7 +98,7 @@ export function createApp(
       log.info({
         requestId,
         method: request.method,
-        route: request.path,
+        route: withoutLinkToken(request.path),
         status: response.statusCode,
         ms,
         ...(internal
