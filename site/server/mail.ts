@@ -43,7 +43,6 @@ export async function sendEmail(message: Outgoing) {
     throw Object.assign(new Error(`Rejected: ${info.response}`), {
       code: 'EENVELOPE',
       responseCode: 550,
-      permanent: true,
     });
   }
   return info.messageId;

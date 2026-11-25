@@ -30,8 +30,12 @@ function setup(deliver: (message: Outgoing) => Promise<string>, perHour = 20) {
   const bounced: string[] = [];
   const sends = createSends(db, jobs, {
     deliver,
-    compose: async (send) =>
-      send.ref === 'skip' ? null : message(`${send.subscriber}@example.com`),
+    compose: async (send) => {
+      if (send.ref === 'broken') {
+        throw new Error('The post template did not render.');
+      }
+      return send.ref === 'skip' ? null : message(`${send.subscriber}@example.com`);
+    },
     perHour: () => perHour,
     bounced: async (subscriber) => {
       bounced.push(subscriber);
@@ -136,6 +140,24 @@ describe('sends', () => {
     sends.queue('s1', 'post', 'skip', '2026-11-09T07:00:00.000Z');
     assert.equal((await sends.drain(T0)).failed, 1);
     assert.equal(db.prepare('SELECT error FROM sends').get()!.error, 'nothing to send');
+    jobs.stop();
+  });
+
+  it('fails a send that cannot be composed and goes on to the next one', async () => {
+    const { db, jobs, sends } = setup(async () => 'id');
+    sends.queue('s1', 'post', 'broken', '2026-11-09T07:00:00.000Z');
+    sends.queue('s2', 'post', 'p1', '2026-11-09T07:30:00.000Z');
+    assert.deepEqual(await sends.drain(T0), { sent: 1, failed: 1, bounced: 0, deferred: 0 });
+    assert.deepEqual(
+      db
+        .prepare('SELECT subscriber, status, error FROM sends ORDER BY subscriber')
+        .all()
+        .map((row) => ({ ...row })),
+      [
+        { subscriber: 's1', status: 'failed', error: 'The post template did not render.' },
+        { subscriber: 's2', status: 'sent', error: null },
+      ],
+    );
     jobs.stop();
   });
 });
