@@ -15,7 +15,7 @@ export function escaped(text: string) {
   return text.replace(/[&<>]/g, (character) => `&#${character.charCodeAt(0)};`);
 }
 
-export interface EditableTextProps {
+interface EditableTextProps {
   value: string;
   save: (next: string) => boolean;
   label: string;

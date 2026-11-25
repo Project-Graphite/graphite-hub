@@ -2,7 +2,7 @@ import { useRef, useState, type DragEvent, type ReactNode } from 'react';
 
 const TYPES = 'image/jpeg,image/png,image/webp,image/gif';
 
-export interface EditableImageProps {
+interface EditableImageProps {
   label: string;
   store: (file: File) => Promise<unknown>;
   remove?: { label: string; act: () => void };

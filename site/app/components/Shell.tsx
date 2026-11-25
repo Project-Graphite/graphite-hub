@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import { EditProvider, SettingOrder, SettingText, useEditKit } from '../editing';
+import { EditProvider, SettingOrder, SettingText, useSiteKit } from '../editing';
 import { useRoot } from '../hub';
 import { Backdrop } from '../motion/canvases';
 import { MotionContext } from '../motion/motion';
@@ -45,7 +45,7 @@ function Brand() {
       <SettingText setting="site.name" />
     </>
   );
-  return useEditKit() ? (
+  return useSiteKit() ? (
     <span className={BRAND}>{mark}</span>
   ) : (
     <Link to="/" className={BRAND}>

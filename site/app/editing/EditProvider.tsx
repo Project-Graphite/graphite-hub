@@ -142,6 +142,11 @@ export function useEditKit() {
   return useContext(EditContext).kit;
 }
 
+export function useSiteKit() {
+  const { kit } = useContext(EditContext);
+  return useRoot()?.viewer?.owner ? kit : null;
+}
+
 function overlaid<T extends Partial<Values>>(stored: T, edits: PendingEdit[]) {
   return edits.reduce<T>(
     (values, { patch }) =>

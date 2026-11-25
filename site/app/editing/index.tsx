@@ -1,9 +1,7 @@
 import { Fragment, type ElementType, type ReactNode } from 'react';
 import type { KeyOfKind } from '../settings';
 import { visible } from '../site';
-import type { EditableImageProps } from './EditableImage';
-import type { EditableTextProps } from './EditableText';
-import { useEditKit, useSetting } from './EditProvider';
+import { useSetting, useSiteKit } from './EditProvider';
 
 export {
   EditProvider,
@@ -15,6 +13,7 @@ export {
   usePendingProject,
   useSetting,
   useSettings,
+  useSiteKit,
   type EditHandle,
 } from './EditProvider';
 export type { ProfileEditor } from './ProfileBlocks';
@@ -30,7 +29,7 @@ export function SettingText({
   className?: string;
 }) {
   const value = useSetting(setting);
-  const kit = useEditKit();
+  const kit = useSiteKit();
   if (kit) {
     return <kit.TextSetting setting={setting} as={Tag} className={className} />;
   }
@@ -49,23 +48,9 @@ export function SettingOrder({
   render: (id: string) => ReactNode;
 }) {
   const shown = visible(useSetting(setting));
-  const kit = useEditKit();
+  const kit = useSiteKit();
   if (kit) {
     return <kit.OrderSetting setting={setting} layout={layout} labels={labels} render={render} />;
   }
   return shown.map((id) => <Fragment key={id}>{render(id)}</Fragment>);
-}
-
-export function EditText(props: EditableTextProps) {
-  const kit = useEditKit();
-  if (kit) {
-    return <kit.EditableText {...props} />;
-  }
-  const { value, as: Tag = 'span', className } = props;
-  return value ? <Tag className={className}>{value}</Tag> : null;
-}
-
-export function EditImage(props: EditableImageProps) {
-  const kit = useEditKit();
-  return kit ? <kit.EditableImage {...props} /> : props.children;
 }
