@@ -41,13 +41,15 @@ function Template({ setting, values }: { setting: TemplateKey; values: Record<st
   const value = useSetting(setting);
   const save = useSettingSave(setting);
   const { label, variables } = SETTINGS[setting];
+  const box = useRef<HTMLSpanElement>(null);
   const element = useRef<HTMLSpanElement>(null);
+  const began = useRef('');
   const [open, setOpen] = useState(false);
   const [initial] = useState(() => ({ __html: escaped(fill(value, values)) }));
 
   useLayoutEffect(() => {
     const node = element.current;
-    if (node && document.activeElement !== node) {
+    if (node && !box.current!.contains(document.activeElement)) {
       node.textContent = fill(value, values);
     }
   }, [value, values]);
@@ -64,7 +66,34 @@ function Template({ setting, values }: { setting: TemplateKey; values: Record<st
       .trim();
 
   return (
-    <>
+    <span
+      ref={box}
+      onFocus={(event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) {
+          return;
+        }
+        const node = element.current!;
+        node.replaceChildren(
+          ...value
+            .split(/\{\{(\w+)\}\}/)
+            .map((part, index) => (index % 2 === 1 ? token(part) : part)),
+        );
+        began.current = written(node);
+        setOpen(true);
+      }}
+      onBlur={(event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) {
+          return;
+        }
+        const node = element.current!;
+        const text = written(node);
+        node.textContent = fill(
+          text !== began.current && text !== value && save(text) ? text : value,
+          values,
+        );
+        setOpen(false);
+      }}
+    >
       <span
         ref={element}
         contentEditable="plaintext-only"
@@ -77,22 +106,6 @@ function Template({ setting, values }: { setting: TemplateKey; values: Record<st
         data-edit-target={targetOf({ kind: 'setting', key: setting })}
         data-placeholder={label}
         dangerouslySetInnerHTML={initial}
-        onFocus={(event) => {
-          event.currentTarget.replaceChildren(
-            ...value
-              .split(/\{\{(\w+)\}\}/)
-              .map((part, index) => (index % 2 === 1 ? token(part) : part)),
-          );
-          setOpen(true);
-        }}
-        onBlur={(event) => {
-          const text = written(event.currentTarget);
-          event.currentTarget.textContent = fill(
-            text !== value && save(text) ? text : value,
-            values,
-          );
-          setOpen(false);
-        }}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.stopPropagation();
@@ -127,7 +140,7 @@ function Template({ setting, values }: { setting: TemplateKey; values: Record<st
           ))}
         </span>
       )}
-    </>
+    </span>
   );
 }
 

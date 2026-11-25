@@ -58,6 +58,7 @@ export function EditableText({
   left,
 }: EditableTextProps) {
   const element = useRef<HTMLElement>(null);
+  const began = useRef('');
   const [initial] = useState(() => ({ __html: escaped(value) }));
 
   useLayoutEffect(() => {
@@ -106,10 +107,13 @@ export function EditableText({
       data-edit-target={target}
       data-placeholder={placeholder}
       dangerouslySetInnerHTML={initial}
+      onFocus={(event: FocusEvent<HTMLElement>) => {
+        began.current = written(event.currentTarget, multiline);
+      }}
       onBlur={(event: FocusEvent<HTMLElement>) => {
         const node = event.currentTarget;
         const text = written(node, multiline);
-        node.textContent = text !== value && save(text) ? text : value;
+        node.textContent = text !== began.current && text !== value && save(text) ? text : value;
         left?.();
       }}
       onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
