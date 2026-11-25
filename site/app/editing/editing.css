@@ -127,7 +127,7 @@ span[data-edit-text] {
   display: contents;
 }
 .arrange[data-layout='inline'] .arrange-tools button {
-  width: 1.375rem;
+  width: 1.5rem;
 }
 .arrange[data-layout='inline'] .arrange-grip {
   order: -1;
