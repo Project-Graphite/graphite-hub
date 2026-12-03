@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { data, redirect } from 'react-router';
 import type { Route } from './+types/admin';
+import '../admin/admin.css';
 import { Attention } from '../admin/Attention';
 import { People } from '../admin/People';
 import { Site } from '../admin/Site';
