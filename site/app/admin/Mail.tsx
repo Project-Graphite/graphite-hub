@@ -116,7 +116,7 @@ function Template({ setting, values }: { setting: TemplateKey; values: Record<st
           }
         }}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) {
+          if (event.nativeEvent.isComposing || event.keyCode === 229) {
             return;
           }
           if (event.key === 'Escape') {

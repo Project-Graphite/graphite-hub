@@ -170,7 +170,7 @@ export function EditableText({
       }}
       onPaste={multiline ? undefined : pasteOneLine}
       onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
-        if (event.nativeEvent.isComposing) {
+        if (event.nativeEvent.isComposing || event.keyCode === 229) {
           return;
         }
         const node = event.currentTarget;
