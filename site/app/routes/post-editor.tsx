@@ -19,7 +19,7 @@ import { day } from '../format';
 import { useHub, useRoot } from '../hub';
 import { checkedForm, editablePost, viewerHandle } from '../pages/blog';
 import { POST_LIMITS, postPath, slugify, STATUS_LABEL, type PostFields } from '../posts';
-import { isRefused, uploadUrl } from '../profile';
+import { isRefused, UPLOAD_LIMIT, uploadUrl } from '../profile';
 import { topicsFor } from '../topics';
 
 export const handle = topicsFor('post-editor');
@@ -195,6 +195,10 @@ export default function PostEditorRoute({ loaderData }: Route.ComponentProps) {
   const error = save.data?.error ?? refusal;
   const state = dirty || save.state !== 'idle' ? 'saving' : error ? 'error' : 'saved';
   const upload = async (file: File) => {
+    if (file.size > UPLOAD_LIMIT) {
+      setRefusal('Images are up to 5 MB.');
+      return null;
+    }
     const form = new FormData();
     form.set('csrf', csrf);
     form.set('file', file);
