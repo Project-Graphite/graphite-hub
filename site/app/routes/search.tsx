@@ -9,7 +9,7 @@ import { Page } from '../components/Shell';
 import { hubContext } from '../context';
 import { day, plural } from '../format';
 import { useHub, useRoot } from '../hub';
-import { changelogPath } from '../model';
+import { changelogPath, releaseLine } from '../model';
 import { search, type Hit } from '../search';
 import { topicsFor } from '../topics';
 
@@ -67,7 +67,7 @@ function Browse() {
                 <strong>
                   {project?.name ?? release.project} v{release.version}
                 </strong>
-                <small>{release.title ?? release.summary ?? release.firstChange}</small>
+                <small>{releaseLine(release, project?.name ?? release.project)}</small>
               </span>
               <time dateTime={release.date}>{day(release.date)}</time>
             </Link>

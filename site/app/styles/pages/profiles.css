@@ -41,7 +41,7 @@
 .profile .page-head .tools {
   align-self: center;
 }
-.profile.member .page-head .avatar.lg {
+.profile.person .page-head .avatar.lg {
   width: 80px;
   height: 80px;
 }
@@ -69,13 +69,7 @@
   margin: 0;
   padding: 0 2.5rem 0.5rem 0.25rem;
   list-style: none;
-  overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
-}
-.history ol::-webkit-scrollbar {
-  display: none;
 }
 .history li {
   position: relative;
@@ -171,7 +165,8 @@
 
 .deploys {
   display: grid;
-  gap: 0.25rem;
+  grid-template-columns: 7.5rem 6.5rem minmax(0, 1fr) auto;
+  gap: 0.25rem 1.25rem;
   margin: 0 -0.75rem;
   padding: 0;
   list-style: none;
@@ -181,9 +176,9 @@
 }
 .deploys li {
   display: grid;
-  grid-template-columns: 7.5rem 6.5rem minmax(0, 1fr) auto auto;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 1.25rem;
   padding: 0.55rem 0.75rem;
   border-radius: var(--radius-item);
   transition: background 0.2s;
@@ -201,9 +196,12 @@
   color: var(--color-faint);
 }
 @media (max-width: 640px) {
+  .deploys {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    column-gap: 1rem;
+  }
   .deploys li {
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    gap: 0.35rem 1rem;
+    row-gap: 0.35rem;
   }
   .deploys .meta {
     grid-column: 1 / -1;
@@ -327,6 +325,20 @@
 }
 .log-entry .foot .links {
   display: flex;
+  gap: 1rem;
+}
+.log-entry.compact {
+  padding-block: 0.85rem;
+}
+.log-entry.compact .head {
+  align-items: center;
+}
+.log-entry.compact .project {
+  margin-bottom: 0;
+}
+.log-entry.compact .when {
+  display: flex;
+  align-items: baseline;
   gap: 1rem;
 }
 

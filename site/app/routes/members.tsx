@@ -42,6 +42,7 @@ function Card({
     [tilt, spot],
   );
   const stack = member.stack.flatMap((group) => group.items).slice(0, 8);
+  const github = `https://github.com/${member.github}`;
   return (
     <article
       ref={pointer}
@@ -80,6 +81,11 @@ function Card({
         </div>
         {stack.length > 0 && <TagList tags={stack} />}
         <div className="links">
+          {!member.links.some(({ url }) => url.toLowerCase() === github.toLowerCase()) && (
+            <a href={github} className="rule-link">
+              github
+            </a>
+          )}
           {member.links.map((link) => (
             <a key={link.url} href={link.url} className="rule-link">
               {link.label}

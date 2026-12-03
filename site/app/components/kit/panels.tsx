@@ -1,10 +1,18 @@
 import { Link } from 'react-router';
-import { day, shortTag } from '../../format';
+import { day, plural, shortTag } from '../../format';
 import { useOnline } from '../../live';
 import { changelogPath, releaseLine } from '../../model';
 import type { Member, Message, Project, Release, Running } from '../../types';
 import Status from '../Status';
 import { Avatar, Panel } from './basics';
+
+export function ProjectCount({ count }: { count: number }) {
+  return (
+    <span className="count" aria-label={`${count} ${plural(count, 'project')}`}>
+      {count}
+    </span>
+  );
+}
 
 export function MembersPanel({
   members,
@@ -24,7 +32,7 @@ export function MembersPanel({
               <strong>{member.name}</strong>
               <span className="headline">{member.headline ?? `@${member.github}`}</span>
             </span>
-            <span className="count">{projectsOf(member)}</span>
+            <ProjectCount count={projectsOf(member)} />
           </Link>
         ))}
       </div>
@@ -73,6 +81,7 @@ export function ChangelogPanel({
       <ol className="releases">
         {releases.map((release) => {
           const project = projectOf(release);
+          const line = releaseLine(release, project?.name ?? release.project);
           return (
             <li key={release.id}>
               <Link to={project ? `${changelogPath(project)}#${release.id}` : '/changelog'}>
@@ -81,9 +90,7 @@ export function ChangelogPanel({
                   <strong>v{release.version}</strong>
                   <time dateTime={release.date}>{day(release.date)}</time>
                 </span>
-                <span className="line">
-                  {releaseLine(release, project?.name ?? release.project)}
-                </span>
+                {line && <span className="line">{line}</span>}
               </Link>
             </li>
           );

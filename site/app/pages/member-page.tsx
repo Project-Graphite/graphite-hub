@@ -77,7 +77,7 @@ export function MemberView({
 }) {
   const rendered = useRenderedBlocks(member, profile, today);
   return (
-    <div className="profile member" style={accentStyle(member.accent)}>
+    <div className="profile person" style={accentStyle(member.accent)}>
       <MemberHero member={member} />
       <Blocks rendered={rendered} />
     </div>
@@ -122,7 +122,7 @@ export function MemberPage({ data }: { data: ReturnType<typeof loadMember> }) {
         </>
       }
     >
-      <div className="profile member" style={accentStyle(member.accent)}>
+      <div className="profile person" style={accentStyle(member.accent)}>
         <MemberHero
           member={member}
           actions={
