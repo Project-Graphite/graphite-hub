@@ -405,6 +405,21 @@ canvas.backdrop {
   flex-wrap: wrap;
   gap: 0.25rem 1.1rem;
 }
+.page-head .facts:empty {
+  display: none;
+}
+@media (max-width: 640px) {
+  .page-head .rule {
+    flex-wrap: wrap;
+    gap: 0.25rem 1.1rem;
+  }
+  .page-head .facts {
+    display: contents;
+  }
+  .page-head .rule::after {
+    flex-basis: 2.5rem;
+  }
+}
 .fact b {
   font-weight: 600;
   color: var(--color-ink);

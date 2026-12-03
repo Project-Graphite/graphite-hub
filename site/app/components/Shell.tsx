@@ -85,11 +85,13 @@ export default function Shell({ children }: { children: ReactNode }) {
 
       <footer className="frame-footer">
         <div className="shell footer-grid">
-          <div className="footer-subscribe">
-            <span className="footer-lead">new writing, by email</span>
-            <SubscribeForm scope={{ kind: 'all' }} cadence="each" compact />
-            <SubscribeLink />
-          </div>
+          {pathname !== '/subscribe' && (
+            <div className="footer-subscribe">
+              <span className="footer-lead">new writing, by email</span>
+              <SubscribeForm scope={{ kind: 'all' }} cadence="each" compact />
+              <SubscribeLink />
+            </div>
+          )}
           <div className="footer-line">
             <Editable setting="site.footer" />
             <Link to="/privacy" className="hover:text-ink">
