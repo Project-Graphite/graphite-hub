@@ -10,6 +10,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react';
+import { useLocation } from 'react-router';
 import { SETTINGS, type KeyOfKind } from '../settings';
 import { useSetting } from './EditProvider';
 import { refuse, targetOf, useSettingSave, whileLeaving } from './useSave';
@@ -32,20 +33,20 @@ export function useUnsaved(
   openRef: RefObject<boolean>,
   commit: (node: HTMLElement) => void,
 ) {
-  const flush = useEffectEvent((node: HTMLElement) => {
+  const { pathname } = useLocation();
+  const flush = useEffectEvent((node: HTMLElement, keepalive: boolean) => {
     if (openRef.current) {
       openRef.current = false;
-      commit(node);
+      whileLeaving(pathname, keepalive, () => commit(node));
     }
   });
   useEffect(() => {
     const node = element.current!;
-    const leave = () => flush(node);
-    const hide = () => whileLeaving(leave);
+    const hide = () => flush(node, true);
     addEventListener('pagehide', hide);
     return () => {
       removeEventListener('pagehide', hide);
-      leave();
+      flush(node, false);
     };
   }, [element]);
 }
@@ -169,7 +170,7 @@ export function EditableText({
       }}
       onPaste={multiline ? undefined : pasteOneLine}
       onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
-        if (event.nativeEvent.isComposing) {
+        if (event.nativeEvent.isComposing || event.keyCode === 229) {
           return;
         }
         const node = event.currentTarget;
