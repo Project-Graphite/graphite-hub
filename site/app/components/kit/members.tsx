@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
+import { plural } from '../../format';
 import { useOnline } from '../../live';
 import { useMotion, useSpotlight } from '../../motion/motion';
 import type { Member } from '../../types';
@@ -50,15 +51,7 @@ export function People({
   );
 }
 
-export function Orbit({
-  members,
-  count,
-  label,
-}: {
-  members: Member[];
-  count: number;
-  label: string;
-}) {
+export function Orbit({ members }: { members: Member[] }) {
   const online = useOnline();
   const spinning = useMotion('orbit');
   return (
@@ -79,8 +72,8 @@ export function Orbit({
       </div>
       <div className="core">
         <div>
-          <div className="n">{count}</div>
-          <div className="l">{label}</div>
+          <div className="n">{members.length}</div>
+          <div className="l">{plural(members.length, 'member')}</div>
         </div>
       </div>
     </div>

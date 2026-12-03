@@ -67,7 +67,6 @@
   border-radius: var(--radius-card);
   background: var(--color-surface);
   overflow: hidden;
-  transition: border-color 0.2s;
 }
 .entry:hover {
   border-color: var(--color-line);
@@ -299,7 +298,6 @@
   border-radius: var(--radius-card);
   background: var(--color-surface);
   overflow: hidden;
-  transition: border-color 0.2s;
 }
 .member:hover {
   border-color: var(--color-line);
@@ -405,7 +403,7 @@
   border-collapse: separate;
   border-spacing: 0;
   width: 100%;
-  min-width: 36rem;
+  min-width: 34rem;
   font-size: 0.88rem;
 }
 .credits th {
@@ -414,7 +412,7 @@
 }
 .credits thead th {
   vertical-align: bottom;
-  padding: 0 0 0.75rem;
+  padding: 0.25rem 0 0.75rem;
 }
 .credits th:first-child {
   width: 13rem;
@@ -423,12 +421,11 @@
   text-align: center;
 }
 .credits thead th a {
-  display: inline-block;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  max-height: 9rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
   white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 0.76rem;
@@ -441,12 +438,8 @@
 }
 .credits tbody th {
   padding: 0.35rem 1rem 0.35rem 0;
-  white-space: nowrap;
 }
 .credits tbody th a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
   color: var(--color-muted);
   transition: color 0.2s;
 }
@@ -792,5 +785,12 @@ mark {
   }
   .page-head .tools:has(.search-box) {
     flex-basis: 100%;
+  }
+  .credits th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 9rem;
+    background: var(--color-paper);
   }
 }

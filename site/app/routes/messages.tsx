@@ -1,6 +1,6 @@
 import { data, useFetcher } from 'react-router';
 import type { Route } from './+types/messages';
-import { accentStyle, Panel } from '../components/kit/basics';
+import { accentStyle } from '../components/kit/basics';
 import { Fact, PageHeader } from '../components/kit/page';
 import { Page } from '../components/Shell';
 import { hubContext } from '../context';
@@ -98,20 +98,16 @@ function Leave() {
   const leave = useFetcher<typeof action>();
   const sent = leave.data && 'sent' in leave.data;
   return (
-    <Panel title="leave a message">
+    <section className="panel leave-card">
+      <div className="panel-head">
+        <h2>leave a message</h2>
+      </div>
       <SettingText as="p" className="intro" setting="messages.intro" />
       {sent ? (
         <p className="sent">Sent. A member reads every message.</p>
       ) : (
         <leave.Form method="post" className="leave">
           <input type="hidden" name="intent" value="leave" />
-          <input
-            name="name"
-            maxLength={60}
-            placeholder="name"
-            aria-label="Name"
-            className="field"
-          />
           <textarea
             name="body"
             required
@@ -129,6 +125,13 @@ function Leave() {
             className="absolute -left-[9999px]"
           />
           <div className="foot">
+            <input
+              name="name"
+              maxLength={60}
+              placeholder="name"
+              aria-label="Name"
+              className="field"
+            />
             <span className="choice">
               <label>
                 <input type="radio" name="visibility" value="public" defaultChecked />
@@ -148,7 +151,7 @@ function Leave() {
           )}
         </leave.Form>
       )}
-    </Panel>
+    </section>
   );
 }
 
@@ -160,7 +163,7 @@ export default function Messages({ loaderData }: Route.ComponentProps) {
   const csrf = root.viewer ? (root.csrf ?? '') : undefined;
 
   return (
-    <Page rail={<Leave />}>
+    <Page>
       <PageHeader
         path="/messages"
         title="Messages"
@@ -171,6 +174,7 @@ export default function Messages({ loaderData }: Route.ComponentProps) {
           </>
         }
       />
+      <Leave />
       {queue && queue.length > 0 && (
         <section className="queue">
           <div className="head">

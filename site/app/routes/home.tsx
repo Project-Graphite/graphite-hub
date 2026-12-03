@@ -205,7 +205,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       >
         <div className="split">
           <People members={hub.members} projectsOf={projectsOf} />
-          <Orbit members={hub.members} count={counts.live} label="live right now" />
+          <Orbit members={hub.members} />
         </div>
       </Band>
     ),

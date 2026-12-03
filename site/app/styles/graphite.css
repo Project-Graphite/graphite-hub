@@ -319,7 +319,7 @@
 .frame-footer {
   margin-top: 6rem;
   border-top: 1px solid var(--color-line-soft);
-  padding-block: 1.75rem 3.5rem;
+  padding-block: 1.75rem;
   font-family: var(--font-mono);
   font-size: 0.82rem;
   color: var(--color-faint);
@@ -981,7 +981,7 @@ textarea.field {
 .band-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 0.5rem 1rem;
 }
 .band-head h2 {
@@ -993,7 +993,6 @@ textarea.field {
   flex: 1;
   min-width: 3rem;
   height: 1px;
-  align-self: center;
   background: var(--color-line);
 }
 .band-head .more {
@@ -1260,7 +1259,6 @@ textarea.field {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  transition: border-color 0.2s;
 }
 .card:hover {
   border-color: var(--color-line);

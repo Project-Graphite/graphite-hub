@@ -76,7 +76,7 @@ export function SubscribeForm({
   );
 }
 
-export function SubscribePanel({ scope, title = 'by email' }: { scope: Scope; title?: string }) {
+export function SubscribePanel({ scope, title }: { scope: Scope; title: string }) {
   const hub = useHub();
   return (
     <Panel title={title} link={{ to: '/subscribe', label: 'choose' }}>

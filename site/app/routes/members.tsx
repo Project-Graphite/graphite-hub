@@ -128,7 +128,7 @@ export default function Members({ loaderData }: Route.ComponentProps) {
     new Set(
       creditsOf(member).flatMap((project) => hub.releasesForProject(project).map((r) => r.id)),
     ).size;
-  const columns = hub.projects.filter((project) =>
+  const credited = hub.projects.filter((project) =>
     hub.members.some((member) => hub.isCredited(project, member)),
   );
   const online = useOnline();
@@ -170,37 +170,38 @@ export default function Members({ loaderData }: Route.ComponentProps) {
             <thead>
               <tr>
                 <th />
-                {columns.map((project) => (
+                {hub.members.map((member) => (
                   <th
-                    key={project.path}
+                    key={member.handle}
                     scope="col"
-                    data-lit={column === project.path || undefined}
-                    onPointerEnter={() => setColumn(project.path)}
+                    data-lit={column === member.handle || undefined}
+                    onPointerEnter={() => setColumn(member.handle)}
                   >
-                    <Link to={project.path}>{project.name}</Link>
+                    <Link to={member.path}>
+                      <Avatar member={member} size="xs" />
+                      {member.name.split(' ')[0]}
+                    </Link>
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {hub.members.map((member) => (
-                <tr key={member.handle} style={accentStyle(member.accent)}>
+              {credited.map((project) => (
+                <tr key={project.path}>
                   <th scope="row">
-                    <Link to={member.path}>
-                      <Avatar member={member} size="xs" />
-                      {member.name}
-                    </Link>
+                    <Link to={project.path}>{project.name}</Link>
                   </th>
-                  {columns.map((project) => (
+                  {hub.members.map((member) => (
                     <td
-                      key={project.path}
-                      data-lit={column === project.path || undefined}
-                      onPointerEnter={() => setColumn(project.path)}
+                      key={member.handle}
+                      data-lit={column === member.handle || undefined}
+                      onPointerEnter={() => setColumn(member.handle)}
                     >
                       {hub.isCredited(project, member) ? (
                         <Link
                           to={project.path}
                           className="dot"
+                          style={accentStyle(member.accent)}
                           aria-label={`${member.name} · ${project.name}`}
                         />
                       ) : (

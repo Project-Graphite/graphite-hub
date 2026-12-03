@@ -93,7 +93,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main id="content" className="shell grow pb-12">
+        <main id="content" className="shell grow">
           <div key={pathname} className="page-transition">
             {children}
           </div>
@@ -101,7 +101,7 @@ export default function Shell({ children }: { children: ReactNode }) {
 
         <footer className="frame-footer">
           <div className="shell footer-grid">
-            {pathname !== '/subscribe' && (
+            {pathname === '/blog' && (
               <div className="footer-subscribe">
                 <span className="footer-lead">new writing, by email</span>
                 <SubscribeForm scope={{ kind: 'all' }} cadence="each" compact />

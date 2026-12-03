@@ -278,7 +278,7 @@ export default function Kit({ loaderData }: Route.ComponentProps) {
           <Band title="members and orbit">
             <div className="split">
               <People members={hub.members} projectsOf={projectsOf} />
-              <Orbit members={hub.members} count={running.length} label="live right now" />
+              <Orbit members={hub.members} />
             </div>
           </Band>
         </div>
