@@ -192,21 +192,22 @@ function Gallery({ block, editor }: { block: BlockOf<'gallery'>; editor: Profile
           node: (
             <figure>
               <img src={uploadUrl(image.upload, 'gallery', 'small')} alt={image.caption} />
-              <EditableText
-                as="figcaption"
-                value={image.caption}
-                label={`Caption of image ${index + 1}`}
-                placeholder="add a caption"
-                max={140}
-                save={(caption) =>
-                  images(
-                    block.images.map((other) =>
-                      other.upload === image.upload ? { ...other, caption } : other,
-                    ),
-                    'Caption',
-                  )
-                }
-              />
+              <figcaption>
+                <EditableText
+                  value={image.caption}
+                  label={`Caption of image ${index + 1}`}
+                  placeholder="add a caption"
+                  max={140}
+                  save={(caption) =>
+                    images(
+                      block.images.map((other) =>
+                        other.upload === image.upload ? { ...other, caption } : other,
+                      ),
+                      'Caption',
+                    )
+                  }
+                />
+              </figcaption>
             </figure>
           ),
         }))}

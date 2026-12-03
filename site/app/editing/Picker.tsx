@@ -74,6 +74,7 @@ export function Picker<T extends string>({
   const { id, trigger, panel } = usePopover<HTMLSpanElement>((list) =>
     list.querySelector<HTMLElement>('[aria-selected="true"]')?.focus(),
   );
+  const shown = render(value);
 
   const onKeyDown = (event: KeyboardEvent<HTMLSpanElement>) => {
     const all = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="option"]')];
@@ -100,10 +101,10 @@ export function Picker<T extends string>({
         className="pick"
         popoverTarget={id}
         aria-haspopup="listbox"
-        aria-label={`${label}: ${value}`}
+        aria-label={`${label}: ${typeof shown === 'string' ? shown : value}`}
         data-edit-target={target}
       >
-        {render(value)}
+        {shown}
       </button>
       <span
         ref={panel}
