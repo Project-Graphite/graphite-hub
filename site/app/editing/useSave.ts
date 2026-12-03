@@ -195,8 +195,13 @@ async function run() {
     if (result.ok) {
       const { change, origin } = entry;
       settled = { state: 'saved', label: change.label, origin };
-      if ('moves' in change && change.moves && entry.page === page) {
-        const path = change.moves[origin === 'undo' ? 1 : 0];
+      const path =
+        'patch' in change
+          ? change.moves?.[origin === 'undo' ? 1 : 0]
+          : change.target.kind === 'profile'
+            ? `/members/${change.target.handle}?edit`
+            : undefined;
+      if (path && entry.page === page) {
         page = path.split('?')[0];
         await session!.navigate(path);
       } else {
