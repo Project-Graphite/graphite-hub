@@ -313,4 +313,48 @@ describe('reads', () => {
     }
     assert.equal(db.prepare("SELECT count(*) AS n FROM activity WHERE kind = 'post'").get()!.n, 1);
   });
+
+  it('shows a post’s milestone line only while its post is public, and keeps the row', () => {
+    const db = memoryDatabase();
+    db.prepare(
+      "INSERT INTO members (handle, login, name, avatar_url, role, joined_at, synced_at) VALUES ('omar', 'Omar', 'Omar', '', 'member', '2026-11-01', '2026-11-01')",
+    ).run();
+    db.prepare("INSERT INTO profiles (handle, updated_at) VALUES ('omar', '2026-11-01')").run();
+    db.prepare(
+      `INSERT INTO posts (id, author, slug, title, status, published_at, created_at, updated_at, updated_by)
+       VALUES ('p1', 'omar', 'notes', 'Notes', 'published', '2026-11-02', '2026-11-02', '2026-11-02', 'omar')`,
+    ).run();
+    db.prepare(
+      `INSERT INTO activity (kind, public, ref, summary, detail, at) VALUES
+       ('milestone', 1, 'strata', 'Strata passed 10 views', '{"project":"strata","views":10}', '2026-11-02T08:00:00Z'),
+       ('milestone', 1, 'p1', '“Notes” passed 10 views', '{"post":"p1","views":10}', '2026-11-03T08:00:00Z')`,
+    ).run();
+    const shown = () => [
+      createReads(db)
+        .consoleLines(8)
+        .map((line) => line.summary),
+      createReads(db)
+        .ticker(8)
+        .map((line) => line.summary),
+    ];
+    const both = ['Strata passed 10 views', '“Notes” passed 10 views'];
+    assert.deepEqual(shown(), [both, both.toReversed()]);
+    for (const hidden of [
+      'UPDATE profiles SET listed = 0',
+      "UPDATE members SET left_at = '2026-11-03'",
+      "UPDATE posts SET status = 'draft'",
+      "UPDATE posts SET status = 'trashed'",
+    ]) {
+      db.prepare(hidden).run();
+      assert.deepEqual(shown(), [['Strata passed 10 views'], ['Strata passed 10 views']], hidden);
+      db.exec(
+        "UPDATE members SET left_at = NULL; UPDATE profiles SET listed = 1; UPDATE posts SET status = 'published'",
+      );
+      assert.deepEqual(shown(), [both, both.toReversed()], hidden);
+    }
+    assert.equal(
+      db.prepare("SELECT count(*) AS n FROM activity WHERE kind = 'milestone'").get()!.n,
+      2,
+    );
+  });
 });

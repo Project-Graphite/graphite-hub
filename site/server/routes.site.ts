@@ -705,7 +705,14 @@ describe('unlisted members', () => {
       owner: await listen(owner),
       ghost: await listen(ghost),
     };
-    await delay(300);
+    const arrived = async (name: keyof typeof streams, pattern: RegExp) => {
+      const deadline = Date.now() + 5_000;
+      while (!pattern.test(streams[name].text)) {
+        assert.ok(Date.now() < deadline, `the ${name} stream received no ${pattern} within 5 s`);
+        await delay(20);
+      }
+    };
+    await arrived('member', /"ghost"/);
     await hub.messages.leave({
       name: '',
       body: 'Only for you',
@@ -736,7 +743,17 @@ describe('unlisted members', () => {
         at: new Date().toISOString(),
       });
     }
-    await delay(300);
+    await hub.bus.publish({
+      topic: 'presence',
+      kind: 'delivered',
+      public: true,
+      summary: 'delivered',
+      detail: {},
+      at: new Date().toISOString(),
+    });
+    for (const name of Object.keys(streams) as (keyof typeof streams)[]) {
+      await arrived(name, /"kind":"delivered"/);
+    }
     assert.deepEqual(topics(streams.guest.text), []);
     assert.deepEqual(topics(streams.member.text).sort(), ['messages', 'posts']);
     assert.deepEqual(topics(streams.owner.text).sort(), [
@@ -756,7 +773,7 @@ describe('unlisted members', () => {
       trap: '',
       address: '203.0.113.7',
     });
-    await delay(300);
+    await arrived('guest', /"topic":"messages"/);
     assert.deepEqual(topics(streams.guest.text), ['messages']);
     assert.doesNotMatch(streams.guest.text, /ghost/i);
     for (const stream of Object.values(streams)) {
