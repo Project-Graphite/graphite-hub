@@ -60,7 +60,10 @@ async function setup() {
   const hub = await site.hub();
   hub.member('amrmscll', 'AmrMsCLL', 'owner');
   hub.member('omar-mohamed24', 'Omar-Mohamed24');
-  hub.projects([project('strata', 'amrmscll', 'AmrMsCLL')]);
+  hub.projects([
+    project('strata', 'amrmscll', 'AmrMsCLL'),
+    project('pixelpocket', 'omar-mohamed24', 'Omar-Mohamed24'),
+  ]);
   await hub.profiles.save('omar-mohamed24', { fields: { alias: 'omar' } }, 'Omar-Mohamed24');
   await hub.profiles.setShortLink(
     'omar-mohamed24',
@@ -112,8 +115,11 @@ describe('a member who left the organisation', () => {
     assert.equal(hub.count('posts'), 1);
   });
 
-  it('keeps their published posts in the database but takes them off every page, feed and index', async () => {
+  it('keeps their published posts in the database but takes them and their console line off every page, feed and index', async () => {
     const { hub, id } = await setup();
+    const consoleLine = async () =>
+      (await (await hub.request('/blog')).text()).includes('published “Leaving notes”');
+    assert.ok(await consoleLine());
     const listings = ['/blog', '/blog/feed.xml', '/blog/atom.xml', '/sitemap.xml', '/llms.txt'];
     const listed = async (path: string) => {
       const page = await hub.request(path);
@@ -133,6 +139,7 @@ describe('a member who left the organisation', () => {
     for (const path of listings) {
       assert.ok(!(await listed(path)), path);
     }
+    assert.ok(!(await consoleLine()));
   });
 
   it('gets their alias and their posts back, intact, when they return', async () => {
@@ -144,6 +151,76 @@ describe('a member who left the organisation', () => {
     await membershipChanged(hub, 'returned');
     assert.equal((await hub.request('/omar')).status, 200);
     assert.equal((await hub.request('/omar/blog/leaving-notes')).status, 200);
-    assert.match(await (await hub.request('/blog')).text(), /Leaving notes/);
+    const blog = await (await hub.request('/blog')).text();
+    assert.ok(blog.includes('href="/omar/blog/leaving-notes"'));
+    assert.ok(blog.includes('published “Leaving notes”'));
+  });
+
+  it('gets no rights from a session the sync could not end, and has them again on return', async () => {
+    const { hub } = await setup();
+    await hub.messages.leave({
+      name: '',
+      body: 'Hello',
+      public: true,
+      trap: '',
+      address: '203.0.113.7',
+    });
+    const [{ id }] = hub.messages.wall(10);
+    organisation(['AmrMsCLL']);
+    await membershipChanged(hub, 'left');
+    const lingering = await hub.signIn('Omar-Mohamed24');
+    const rename = (name: string) =>
+      hub.post(
+        '/edit',
+        {
+          patch: JSON.stringify({
+            target: { kind: 'project', slug: 'pixelpocket' },
+            fields: { name },
+          }),
+          csrf: lingering.csrf,
+        },
+        { as: lingering },
+      );
+    const unpublish = () =>
+      hub.post(
+        '/messages',
+        { intent: 'unpublish', id: String(id), csrf: lingering.csrf },
+        { as: lingering },
+      );
+    assert.equal((await rename('Taken while gone')).status, 404);
+    assert.equal((await unpublish()).status, 403);
+    assert.equal((await hub.request('/blog/mine', { as: lingering })).status, 404);
+    assert.equal(
+      hub.db.prepare("SELECT name FROM projects WHERE slug = 'pixelpocket'").get()!.name,
+      'pixelpocket',
+    );
+    assert.equal(hub.messages.wall(10).length, 1);
+    mock.restoreAll();
+    organisation(['AmrMsCLL', 'Omar-Mohamed24']);
+    await membershipChanged(hub, 'returned');
+    assert.equal((await rename('Back again')).status, 200);
+    assert.equal((await unpublish()).status, 200);
+    assert.equal((await hub.request('/blog/mine', { as: lingering })).status, 200);
+  });
+
+  it('leaves a signed-in member the sync has not seen yet with their rights', async () => {
+    const hub = await site.hub();
+    const owner = await hub.signIn('Newcomer', true);
+    assert.equal(
+      (
+        await hub.post(
+          '/edit',
+          {
+            patch: JSON.stringify({
+              target: { kind: 'setting', key: 'site.name' },
+              value: 'Graphite',
+            }),
+            csrf: owner.csrf,
+          },
+          { as: owner },
+        )
+      ).status,
+      200,
+    );
   });
 });
