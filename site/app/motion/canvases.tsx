@@ -166,7 +166,11 @@ export function Backdrop() {
     };
     const resize = () => {
       const { clientWidth, clientHeight } = element;
-      if (width === clientWidth * dpr && height === clientHeight * dpr) {
+      if (
+        clientWidth === 0 ||
+        clientHeight === 0 ||
+        (width === clientWidth * dpr && height === clientHeight * dpr)
+      ) {
         return;
       }
       width = element.width = clientWidth * dpr;
