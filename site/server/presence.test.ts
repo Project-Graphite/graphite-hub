@@ -99,6 +99,32 @@ describe('presence', () => {
     assert.deepEqual(redis.keys(), ['map:countries']);
   });
 
+  it('skips presence while Redis is unreachable and still reports any other failure', async () => {
+    const { presence, published, redis } = setup();
+    const link = redis as unknown as {
+      status: string;
+      zadd: (...args: unknown[]) => Promise<number>;
+    };
+    await presence.join('t1', { handle: 'amrmscll' });
+    const before = published.length;
+    link.status = 'reconnecting';
+    await presence.join('t2', { handle: 'amrmscll' });
+    await presence.touch('t1');
+    await presence.leave('t1');
+    assert.equal(published.length, before);
+    link.status = 'ready';
+    link.zadd = async () => {
+      link.status = 'reconnecting';
+      throw new Error('Reached the max retries per request limit');
+    };
+    await presence.touch('t2');
+    link.status = 'ready';
+    link.zadd = async () => {
+      throw new Error('OOM command not allowed when used memory > maxmemory');
+    };
+    await assert.rejects(presence.touch('t2'), /OOM/);
+  });
+
   it('keeps nothing but counters in Redis', async () => {
     const { presence, redis } = setup();
     await presence.join('t1', { reading: 'post-1', handle: 'amrmscll', country: 'DE' });

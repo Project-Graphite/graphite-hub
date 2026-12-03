@@ -14,6 +14,7 @@ export function fakeRedis() {
   const bound = (value: string) =>
     value === '-inf' ? -Infinity : value === '+inf' ? Infinity : Number(value.replace('(', ''));
   const fake = {
+    status: 'ready',
     async zadd(key: string, score: number, member: string) {
       zset(key).set(member, score);
       return 1;

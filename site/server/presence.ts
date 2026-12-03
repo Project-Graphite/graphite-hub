@@ -1,5 +1,6 @@
 import type { Country, Presence as Site } from '../app/types.ts';
 import type { Bus } from './bus.ts';
+import { log } from './log.ts';
 import type { Redis } from './redis.ts';
 
 const WINDOW_MS = 90_000;
@@ -27,6 +28,18 @@ export function createPresence(
   let sweeper: ReturnType<typeof setInterval> | undefined;
 
   const readingKey = (key: string) => `presence:reading:${key}`;
+
+  async function whileConnected(work: () => Promise<void>) {
+    if (redis.status !== 'ready') {
+      return;
+    }
+    await work().catch((error: unknown) => {
+      if (redis.status === 'ready') {
+        throw error;
+      }
+      log.warn({ err: error }, 'presence skipped while Redis is unreachable');
+    });
+  }
 
   async function members(key: string, windowMs: number) {
     const at = now();
@@ -131,20 +144,22 @@ export function createPresence(
   return {
     async join(tab: string, attributes: Tab) {
       tabs.set(tab, attributes);
-      await write(tab, attributes);
-      await site();
-      if (attributes.reading) {
-        await reading(attributes.reading);
-      }
-      if (attributes.country) {
-        await map();
-      }
+      await whileConnected(async () => {
+        await write(tab, attributes);
+        await site();
+        if (attributes.reading) {
+          await reading(attributes.reading);
+        }
+        if (attributes.country) {
+          await map();
+        }
+      });
     },
 
     async touch(tab: string) {
       const attributes = tabs.get(tab);
       if (attributes) {
-        await write(tab, attributes);
+        await whileConnected(() => write(tab, attributes));
       }
     },
 
@@ -154,17 +169,19 @@ export function createPresence(
         return;
       }
       tabs.delete(tab);
-      await redis.zrem('presence:tabs', tab);
-      if (attributes.handle) {
-        await redis.zrem('presence:online', `${attributes.handle}|${tab}`);
-      }
-      if (attributes.reading) {
-        await redis.zrem(readingKey(attributes.reading), tab);
-      }
-      await site();
-      if (attributes.reading) {
-        await reading(attributes.reading);
-      }
+      await whileConnected(async () => {
+        await redis.zrem('presence:tabs', tab);
+        if (attributes.handle) {
+          await redis.zrem('presence:online', `${attributes.handle}|${tab}`);
+        }
+        if (attributes.reading) {
+          await redis.zrem(readingKey(attributes.reading), tab);
+        }
+        await site();
+        if (attributes.reading) {
+          await reading(attributes.reading);
+        }
+      });
     },
 
     sweep,
@@ -178,7 +195,7 @@ export function createPresence(
           await redis.del(...keys);
         }
       } while (cursor !== '0');
-      sweeper = setInterval(sweep, SWEEP_MS);
+      sweeper = setInterval(() => whileConnected(sweep), SWEEP_MS);
       await sweep();
     },
 
