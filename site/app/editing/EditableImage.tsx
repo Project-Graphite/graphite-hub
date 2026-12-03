@@ -58,7 +58,7 @@ export function EditableImage({
       <button
         type="button"
         className="edit-image-drop"
-        aria-label={`${children ? 'Replace' : 'Add'} ${label}: choose a file, or drop one here`}
+        aria-label={children ? `Replace ${label}: choose a file, or drop one here` : undefined}
         onClick={() => input.current?.click()}
       >
         {!children && <span>Drop {label}, or click to choose one</span>}
