@@ -16,7 +16,26 @@ import type { Member } from '../types';
 export const handle = topicsFor('members');
 
 export function loader({ context }: Route.LoaderArgs) {
-  return loadRail(context.get(hubContext));
+  const hub = context.get(hubContext);
+  return {
+    ...loadRail(hub),
+    details: Object.fromEntries(
+      hub.directory.members.map(({ handle }) => {
+        const { bio, blocks } = hub.profiles.read(handle);
+        return [
+          handle,
+          {
+            bio,
+            stack: blocks
+              .flatMap((block) => (block.type === 'stack' ? block.groups : []))
+              .flatMap((group) => group.items)
+              .slice(0, 8),
+            links: blocks.flatMap((block) => (block.type === 'links' ? block.links : [])),
+          },
+        ];
+      }),
+    ),
+  };
 }
 
 function Card({
@@ -25,8 +44,10 @@ function Card({
   releases,
   index,
   online,
+  detail,
 }: {
   member: Member;
+  detail: Route.ComponentProps['loaderData']['details'][string];
   projects: number;
   releases: number;
   index: number;
@@ -41,7 +62,6 @@ function Card({
     },
     [tilt, spot],
   );
-  const stack = member.stack.flatMap((group) => group.items).slice(0, 8);
   const github = `https://github.com/${member.github}`;
   return (
     <article
@@ -60,7 +80,7 @@ function Card({
           <Link to={member.path}>{member.name}</Link>
         </h3>
         <p className="headline">{member.headline ?? `@${member.github}`}</p>
-        {member.bio && <p className="bio">{member.bio}</p>}
+        {detail.bio && <p className="bio">{detail.bio}</p>}
         <div className="facts">
           <span>
             <b>{projects}</b> {plural(projects, 'project')}
@@ -79,14 +99,14 @@ function Card({
             </span>
           )}
         </div>
-        {stack.length > 0 && <TagList tags={stack} />}
+        {detail.stack.length > 0 && <TagList tags={detail.stack} />}
         <div className="links">
-          {!member.links.some(({ url }) => url.toLowerCase() === github.toLowerCase()) && (
+          {!detail.links.some(({ url }) => url.toLowerCase() === github.toLowerCase()) && (
             <a href={github} className="rule-link">
               github
             </a>
           )}
-          {member.links.map((link) => (
+          {detail.links.map((link) => (
             <a key={link.url} href={link.url} className="rule-link">
               {link.label}
             </a>
@@ -139,6 +159,7 @@ export default function Members({ loaderData }: Route.ComponentProps) {
               releases={releasesOf(member)}
               index={index}
               online={online.has(member.handle)}
+              detail={loaderData.details[member.handle]}
             />
           ))}
         </div>

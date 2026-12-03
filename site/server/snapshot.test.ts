@@ -6,7 +6,6 @@ import { createProfiles } from './profiles.ts';
 import { createProjects } from './projects.ts';
 import type { Redis } from './redis.ts';
 import { applyEntries, type RegistryEntry } from './registry.ts';
-import { createSettings } from './settings.ts';
 import { createSnapshot } from './snapshot.ts';
 import { memoryDatabase } from './testing.ts';
 
@@ -52,11 +51,10 @@ function setup() {
     ).run(`${author}-hello`, author, author);
   }
   const bus = createBus(db, { xadd: async () => '1-0' } as unknown as Redis);
-  const settings = createSettings(db, bus);
   return {
     db,
     bus,
-    snapshot: createSnapshot(db, bus, settings),
+    snapshot: createSnapshot(db, bus),
     projects: createProjects(db, bus),
     profiles: createProfiles(db, bus),
   };

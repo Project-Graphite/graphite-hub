@@ -2,14 +2,15 @@ import { useState } from 'react';
 import { data, Link, useSearchParams } from 'react-router';
 import type { Route } from './+types/subscribe';
 import { Button, Panel } from '../components/kit/basics';
-import { Editable } from '../components/kit/Editable';
 import { Fact, PageHeader } from '../components/kit/page';
 import { PostRow } from '../components/kit/posts';
 import { Chooser, SubscribeForm } from '../components/kit/subscribe';
 import { Page } from '../components/Shell';
 import { hubContext } from '../context';
 import { plural } from '../format';
+import { SettingText } from '../editing';
 import { useHub } from '../hub';
+import { publicSettings } from '../site';
 import { isCadence, knownScope, parseScope, type Cadence, type Scope } from '../subscribe';
 import { topicsFor } from '../topics';
 
@@ -17,7 +18,10 @@ export const handle = topicsFor('subscribe');
 
 export function loader({ context }: Route.LoaderArgs) {
   const hub = context.get(hubContext);
-  return { readers: hub.subscribers.count() };
+  return {
+    settings: publicSettings(hub.settings, 'subscribe.'),
+    readers: hub.subscribers.count(),
+  };
 }
 
 export async function action({ context, request }: Route.ActionArgs) {
@@ -81,7 +85,7 @@ export default function Subscribe({ loaderData }: Route.ComponentProps) {
         <PageHeader
           path="/subscribe"
           title="Subscribe"
-          subtitle={<Editable setting="subscribe.intro" />}
+          subtitle={<SettingText setting="subscribe.intro" />}
           actions={
             <Button to="/blog/feed.xml" arrow>
               rss instead

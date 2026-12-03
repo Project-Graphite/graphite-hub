@@ -1,8 +1,6 @@
-import type { SettingKey } from '../app/settings.ts';
 import type { Bus } from './bus.ts';
 import type { Database } from './db.ts';
 import type { Sessions } from './sessions.ts';
-import type { Settings } from './settings.ts';
 
 export interface ErrorRow {
   fingerprint: string;
@@ -15,13 +13,8 @@ export interface ErrorRow {
   resolvedAt: string | null;
 }
 
-export function createAdmin(db: Database, bus: Bus, settings: Settings, sessions: Sessions) {
+export function createAdmin(db: Database, bus: Bus, sessions: Sessions) {
   return {
-    setSetting: settings.set,
-    resetSetting: settings.reset,
-    revertSetting: settings.revert,
-    history: (key: SettingKey) => settings.history(key),
-
     errors(): ErrorRow[] {
       return db
         .prepare(

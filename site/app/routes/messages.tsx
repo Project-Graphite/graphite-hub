@@ -1,12 +1,13 @@
 import { data, useFetcher } from 'react-router';
 import type { Route } from './+types/messages';
 import { accentStyle, Panel } from '../components/kit/basics';
-import { Editable } from '../components/kit/Editable';
 import { Fact, PageHeader } from '../components/kit/page';
 import { Page } from '../components/Shell';
 import { hubContext } from '../context';
 import { day } from '../format';
+import { SettingText } from '../editing';
 import { useRoot } from '../hub';
+import { ACCENTS, publicSettings } from '../site';
 import { useSpotlight } from '../motion/motion';
 import { topicsFor } from '../topics';
 import type { Message } from '../types';
@@ -17,7 +18,11 @@ const LIMIT = 1000;
 
 export function loader({ context }: Route.LoaderArgs) {
   const hub = context.get(hubContext);
-  return { wall: hub.messages.wall(100), queue: hub.viewer ? hub.messages.queue() : null };
+  return {
+    settings: publicSettings(hub.settings, 'messages.'),
+    wall: hub.messages.wall(100),
+    queue: hub.viewer ? hub.messages.queue() : null,
+  };
 }
 
 export async function action({ context, request }: Route.ActionArgs) {
@@ -94,7 +99,7 @@ function Leave() {
   const sent = leave.data && 'sent' in leave.data;
   return (
     <Panel title="leave a message">
-      <Editable as="p" className="intro" setting="messages.intro" />
+      <SettingText as="p" className="intro" setting="messages.intro" />
       {sent ? (
         <p className="sent">Sent. A member reads every message.</p>
       ) : (
@@ -150,7 +155,7 @@ function Leave() {
 export default function Messages({ loaderData }: Route.ComponentProps) {
   const root = useRoot()!;
   const { wall, queue } = loaderData;
-  const accents = root.settings['site.accents'];
+  const accents = ACCENTS;
   const accentOf = (message: Message) => accents[message.id % accents.length];
   const csrf = root.viewer ? (root.csrf ?? '') : undefined;
 

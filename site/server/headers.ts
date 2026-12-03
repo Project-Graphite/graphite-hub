@@ -10,7 +10,7 @@ export function contentSecurityPolicy(nonce: string) {
     'script-src': ["'self'", `'nonce-${nonce}'`],
     'style-src': ["'self'", `'nonce-${nonce}'`],
     'style-src-attr': ["'unsafe-inline'"],
-    'img-src': ["'self'", 'data:', 'https://avatars.githubusercontent.com'],
+    'img-src': ["'self'", 'data:', 'blob:', 'https://avatars.githubusercontent.com'],
     'font-src': ["'self'"],
     'connect-src': ["'self'"],
     'frame-src': [

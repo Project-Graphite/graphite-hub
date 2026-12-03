@@ -385,6 +385,7 @@ export default function PostEditor({
     {
       editable,
       immediatelyRender: false,
+      injectNonce: document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce,
       extensions: [
         ...postExtensions(true),
         Placeholder.configure({ placeholder: editable ? 'Write, or type / for a block' : '' }),

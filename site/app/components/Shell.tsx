@@ -1,11 +1,11 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
+import { EditProvider, SettingOrder, SettingText, useSiteKit } from '../editing';
 import { useRoot } from '../hub';
 import { Backdrop } from '../motion/canvases';
 import { MotionContext } from '../motion/motion';
-import { defaults, visible, type NAV } from '../settings';
+import { MOTION, type NAV } from '../site';
 import AccountMenu from './AccountMenu';
-import { Editable, useEditing } from './kit/Editable';
 import { LivePulse } from './kit/live';
 import { openSearch, Palette } from './kit/Palette';
 import { SubscribeForm, SubscribeLink } from './kit/subscribe';
@@ -20,99 +20,107 @@ const NAV_TARGET: Record<(typeof NAV)[number], { to: string; label: string }> = 
   status: { to: '/status', label: 'status' },
   github: { to: 'https://github.com/project-graphite', label: 'github ↗' },
 };
+const NAV_LABEL = Object.fromEntries(
+  Object.entries(NAV_TARGET).map(([id, { label }]) => [id, label]),
+);
 
+const BRAND = 'flex items-center gap-2.5 text-[1.02rem] font-[620] tracking-[-0.022em] text-ink';
+
+function Brand() {
+  const mark = (
+    <>
+      <svg
+        aria-hidden="true"
+        className="h-[1.15em] w-[0.9em] shrink-0"
+        viewBox="-3 -3 36 46"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M5.62 25 L0 40 M24.38 25 L30 40" />
+        <path d="M15 0 L8.25 18 H21.75 Z" fill="currentColor" />
+      </svg>
+      <SettingText setting="site.name" />
+    </>
+  );
+  return useSiteKit() ? (
+    <span className={BRAND}>{mark}</span>
+  ) : (
+    <Link to="/" className={BRAND}>
+      {mark}
+    </Link>
+  );
+}
 export default function Shell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const root = useRoot();
-  const settings = root?.settings ?? defaults();
-  const editing = useEditing();
 
   return (
-    <MotionContext value={settings['site.motion']}>
-      <Backdrop />
-      <a href="#content" className="skip-link">
-        skip to content
-      </a>
-      <header className="frame-header">
-        <div className="shell">
-          <Link
-            to="/"
-            className="flex items-center gap-2.5 text-[1.02rem] font-[620] tracking-[-0.022em] text-ink"
-          >
-            <svg
-              aria-hidden="true"
-              className="h-[1.15em] w-[0.9em] shrink-0"
-              viewBox="-3 -3 36 46"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={6}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M5.62 25 L0 40 M24.38 25 L30 40" />
-              <path d="M15 0 L8.25 18 H21.75 Z" fill="currentColor" />
-            </svg>
-            {settings['site.name']}
-          </Link>
-          <nav aria-label="Primary" className="frame-nav">
-            <div className="frame-links">
-              {visible(settings['site.nav']).map((id) => {
-                const { to, label } = NAV_TARGET[id as keyof typeof NAV_TARGET];
-                return to.startsWith('http') ? (
-                  <a key={id} href={to}>
-                    {label}
-                  </a>
-                ) : (
-                  <NavLink key={id} to={to}>
-                    {label}
-                  </NavLink>
-                );
-              })}
-              <button type="button" className="frame-search" onClick={openSearch}>
-                search
-                <span className="kbd">/</span>
-              </button>
-            </div>
-            {root && <LivePulse />}
-            <AccountMenu />
-          </nav>
-        </div>
-      </header>
-
-      <main id="content" className="shell grow pb-12">
-        <div key={pathname} className="page-transition">
-          {children}
-        </div>
-      </main>
-
-      <footer className="frame-footer">
-        <div className="shell footer-grid">
-          {pathname !== '/subscribe' && (
-            <div className="footer-subscribe">
-              <span className="footer-lead">new writing, by email</span>
-              <SubscribeForm scope={{ kind: 'all' }} cadence="each" compact />
-              <SubscribeLink />
-            </div>
-          )}
-          <div className="footer-line">
-            <Editable setting="site.footer" />
-            <Link to="/privacy" className="hover:text-ink">
-              privacy
-            </Link>
+    <EditProvider>
+      <MotionContext value={MOTION}>
+        <Backdrop />
+        <a href="#content" className="skip-link">
+          skip to content
+        </a>
+        <header className="frame-header">
+          <div className="shell">
+            <Brand />
+            <nav aria-label="Primary" className="frame-nav">
+              <div className="frame-links">
+                <SettingOrder
+                  setting="site.nav"
+                  layout="inline"
+                  labels={NAV_LABEL}
+                  render={(id) => {
+                    const { to, label } = NAV_TARGET[id as keyof typeof NAV_TARGET];
+                    return to.startsWith('http') ? (
+                      <a href={to}>{label}</a>
+                    ) : (
+                      <NavLink to={to}>{label}</NavLink>
+                    );
+                  }}
+                />
+                <button type="button" className="frame-search" onClick={openSearch}>
+                  search
+                  <span className="kbd">/</span>
+                </button>
+              </div>
+              {root && <LivePulse />}
+              <AccountMenu />
+            </nav>
           </div>
-        </div>
-      </footer>
-      <Palette />
-      {editing && (
-        <div className="edit-bar mono-sm">
-          <span>editing the page</span>
-          <Link to={pathname}>done</Link>
-        </div>
-      )}
-    </MotionContext>
+        </header>
+
+        <main id="content" className="shell grow pb-12">
+          <div key={pathname} className="page-transition">
+            {children}
+          </div>
+        </main>
+
+        <footer className="frame-footer">
+          <div className="shell footer-grid">
+            {pathname !== '/subscribe' && (
+              <div className="footer-subscribe">
+                <span className="footer-lead">new writing, by email</span>
+                <SubscribeForm scope={{ kind: 'all' }} cadence="each" compact />
+                <SubscribeLink />
+              </div>
+            )}
+            <div className="footer-line">
+              <SettingText setting="site.footer" />
+              <Link to="/privacy" className="hover:text-ink">
+                privacy
+              </Link>
+            </div>
+          </div>
+        </footer>
+        <Palette />
+      </MotionContext>
+    </EditProvider>
   );
 }
-
 const RAIL_GAP = 24;
 
 function useTwoWayRail(box: RefObject<HTMLDivElement | null>, hasRail: boolean) {

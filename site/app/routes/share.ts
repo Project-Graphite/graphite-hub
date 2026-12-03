@@ -7,12 +7,7 @@ import { shareCard, shareHash } from '../share';
 export async function loader({ context, params, request }: Route.LoaderArgs) {
   const hub = context.get(hubContext);
   const path = `/${params['*'].replace(/\.png$/, '')}`.replace(/^\/home$/, '/');
-  const card = shareCard(
-    modelFrom(context),
-    path,
-    hub.settings['home.hero.headline'],
-    hub.settings['site.accents'],
-  );
+  const card = shareCard(modelFrom(context), path, hub.settings['home.hero.headline']);
   if (!card) {
     throw data(null, { status: 404 });
   }

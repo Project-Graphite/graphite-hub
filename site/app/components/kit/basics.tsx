@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useFolded } from '../../folds';
 import { useMagnetic } from '../../motion/motion';
@@ -7,6 +7,21 @@ import { Art } from './art';
 
 export const accentStyle = (accent: string | undefined) =>
   ({ '--accent': accent }) as CSSProperties;
+
+export function menuKey(
+  event: Pick<KeyboardEvent, 'key' | 'preventDefault'>,
+  menu: HTMLElement | null,
+) {
+  const items = [...(menu?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];
+  const at = items.indexOf(document.activeElement as HTMLElement);
+  const to = { ArrowDown: at + 1, ArrowUp: Math.max(at, 0) - 1, Home: 0, End: -1 }[event.key];
+  if (to === undefined || items.length === 0) {
+    return false;
+  }
+  event.preventDefault();
+  items[((to % items.length) + items.length) % items.length].focus();
+  return true;
+}
 
 interface AvatarProps {
   member: { name: string; avatarUrl: string; accent: string };

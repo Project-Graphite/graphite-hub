@@ -7,10 +7,10 @@ import { topicsFor } from '../topics';
 
 export const handle = topicsFor('member');
 
-export function loader({ context, params }: Route.LoaderArgs) {
+export function loader({ context, params, request }: Route.LoaderArgs) {
   const member = found(modelFrom(context).memberByHandle(params.handle));
   if (member.alias) {
-    throw redirect(member.path, 301);
+    throw redirect(`${member.path}${new URL(request.url).search}`, 301);
   }
   return loadMember(context.get(hubContext), member);
 }

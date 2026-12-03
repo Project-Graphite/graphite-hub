@@ -1,4 +1,4 @@
-import type { Values } from '../app/settings.ts';
+import { EMAIL_VARIABLES, fill, type KeyOfKind, type Values } from '../app/settings.ts';
 import { escapeXml as escape } from './feeds.ts';
 
 export interface EmailLinks {
@@ -30,6 +30,11 @@ export interface RenderedEmail {
   text: string;
 }
 
+export interface EmailPreview {
+  body: string;
+  values: Record<string, string>;
+}
+
 export interface EmailSite {
   name: string;
   url: string;
@@ -47,10 +52,6 @@ const PALETTE = {
 const SANS = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-export function fill(template: string, values: Record<string, string>) {
-  return template.replace(/\{\{(\w+)\}\}/g, (match, key: string) => values[key] ?? match);
-}
 
 export function excerptOf(html: string, words = 70) {
   const paragraphs = [...html.matchAll(/<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/g)].map((match) => match[1]);
@@ -78,8 +79,8 @@ function button(label: string, url: string, accent = PALETTE.ink) {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 8px"><tr><td bgcolor="${accent}" style="border-radius:8px;background:${accent}"><a href="${escape(url)}" style="display:inline-block;padding:12px 22px;font-family:${MONO};font-size:14px;font-weight:600;color:${PALETTE.paper};text-decoration:none;border-radius:8px">${escape(label)} &rarr;</a></td></tr></table>`;
 }
 
-function paragraph(text: string, color = PALETTE.muted) {
-  return `<p style="margin:0 0 14px;font-family:${SANS};font-size:16px;line-height:1.6;color:${color}">${escape(text)}</p>`;
+function paragraph(html: string, color = PALETTE.muted) {
+  return `<p style="margin:0 0 14px;font-family:${SANS};font-size:16px;line-height:1.6;color:${color}">${html}</p>`;
 }
 
 function meta(parts: string[]) {
@@ -100,8 +101,8 @@ ${full ? cover : ''}
 ${meta([day(post.publishedAt), `${post.readingMinutes} min read`])}
 <h2 style="margin:0 0 8px;font-family:${SANS};font-size:${full ? 26 : 19}px;font-weight:650;line-height:1.2;letter-spacing:-0.02em;color:${PALETTE.ink}"><a href="${escape(post.url)}" style="color:${PALETTE.ink};text-decoration:none">${escape(post.title)}</a></h2>
 <p style="margin:0 0 ${full ? 14 : 6}px;font-family:${MONO};font-size:12px;color:${PALETTE.faint}">by <a href="${escape(post.author.url)}" style="color:${post.author.accent};text-decoration:none">${escape(post.author.name)}</a>${about.length ? ` ${about[0]}` : ''}</p>
-${post.summary ? paragraph(post.summary, full ? PALETTE.ink : PALETTE.muted) : ''}
-${full && post.excerpt ? paragraph(post.excerpt) : ''}
+${post.summary ? paragraph(escape(post.summary), full ? PALETTE.ink : PALETTE.muted) : ''}
+${full && post.excerpt ? paragraph(escape(post.excerpt)) : ''}
 ${full ? button('Read the post', post.url, post.author.accent) : `<a href="${escape(post.url)}" style="font-family:${MONO};font-size:13px;color:${PALETTE.ink};text-decoration:none;border-bottom:1px solid ${PALETTE.line}">read it &rarr;</a>`}
 </td></tr></table>`;
 }
@@ -118,19 +119,8 @@ function postText(post: EmailPost, full: boolean) {
     .join('\n');
 }
 
-function shell(site: EmailSite, title: string, body: string, footer: string, accent: string) {
-  return `<!DOCTYPE html>
-<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<meta name="supported-color-schemes" content="dark">
-<title>${escape(title)}</title>
-</head>
-<body bgcolor="${PALETTE.paper}" style="margin:0;padding:0;background:${PALETTE.paper};color:${PALETTE.ink}">
-<div style="display:none;max-height:0;overflow:hidden;color:${PALETTE.paper}">${escape(title)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PALETTE.paper}" style="background:${PALETTE.paper}"><tr><td align="center" style="padding:32px 16px">
+function frame(site: EmailSite, body: string, footer: string, accent: string) {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PALETTE.paper}" style="background:${PALETTE.paper}"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px">
 <tr><td style="padding:0 0 20px;font-family:${SANS};font-size:16px;font-weight:620;letter-spacing:-0.02em;color:${PALETTE.ink}"><a href="${escape(site.url)}" style="color:${PALETTE.ink};text-decoration:none"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${accent};vertical-align:middle;margin-right:10px"></span>${escape(site.name)}</a></td></tr>
 <tr><td style="height:1px;background:${PALETTE.line};line-height:1px;font-size:1px">&nbsp;</td></tr>
@@ -142,7 +132,22 @@ ${body}
 ${footer}
 </td></tr>
 </table>
-</td></tr></table>
+</td></tr></table>`;
+}
+
+function shell(title: string, content: string) {
+  return `<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<title>${escape(title)}</title>
+</head>
+<body bgcolor="${PALETTE.paper}" style="margin:0;padding:0;background:${PALETTE.paper};color:${PALETTE.ink}">
+<div style="display:none;max-height:0;overflow:hidden;color:${PALETTE.paper}">${escape(title)}</div>
+${content}
 </body>
 </html>`;
 }
@@ -151,22 +156,34 @@ function footerLinks(links: EmailLinks) {
   return `<a href="${escape(links.manage)}" style="color:${PALETTE.muted};text-decoration:underline">preferences</a> &middot; <a href="${escape(links.unsubscribe)}" style="color:${PALETTE.muted};text-decoration:underline">unsubscribe</a>`;
 }
 
-export function renderEmail(input: EmailInput, settings: Values, site: EmailSite): RenderedEmail {
-  const common = { site: site.name, what: input.what };
+function heading(html: string, below: number) {
+  return `<h1 style="margin:0 0 ${below}px;font-family:${SANS};font-size:26px;font-weight:650;letter-spacing:-0.03em;line-height:1.15;color:${PALETTE.ink}">${html}</h1>`;
+}
+
+type Template = Extract<KeyOfKind<'text'>, `email.${string}.${string}` | 'email.footer'>;
+type Region = (key: Template, values: Record<string, string>) => string;
+type Supplied<Kind extends keyof typeof EMAIL_VARIABLES> = Record<
+  (typeof EMAIL_VARIABLES)[Kind][number],
+  string
+>;
+
+function compose(input: EmailInput, settings: Values, site: EmailSite, region: Region) {
+  const common = { site: site.name, what: input.what } satisfies Supplied<'footer'>;
   const footerLine = fill(settings['email.footer'], common);
+  const footer =
+    input.kind === 'confirm'
+      ? `${escape(site.name)} &middot; <a href="${escape(site.url)}" style="color:${PALETTE.muted}">${escape(site.url.replace(/^https?:\/\//, ''))}</a>`
+      : `${region('email.footer', common)}<br>${footerLinks(input.links)}`;
   switch (input.kind) {
     case 'confirm': {
       const subject = fill(settings['email.confirm.subject'], common);
       const intro = fill(settings['email.confirm.body'], common);
       return {
         subject,
-        html: shell(
-          site,
-          subject,
-          `<h1 style="margin:0 0 16px;font-family:${SANS};font-size:26px;font-weight:650;letter-spacing:-0.03em;line-height:1.15;color:${PALETTE.ink}">${escape(subject)}</h1>${paragraph(intro)}${button('Confirm', input.confirmUrl, PALETTE.live)}`,
-          `${escape(site.name)} &middot; <a href="${escape(site.url)}" style="color:${PALETTE.muted}">${escape(site.url.replace(/^https?:\/\//, ''))}</a>`,
-          PALETTE.live,
-        ),
+        values: common satisfies Supplied<'confirm'>,
+        accent: PALETTE.live,
+        footer,
+        body: `${heading(region('email.confirm.subject', common), 16)}${paragraph(region('email.confirm.body', common))}${button('Confirm', input.confirmUrl, PALETTE.live)}`,
         text: [subject, '', intro, '', `Confirm: ${input.confirmUrl}`, '', site.url].join('\n'),
       };
     }
@@ -175,13 +192,10 @@ export function renderEmail(input: EmailInput, settings: Values, site: EmailSite
       const intro = `This address already gets ${input.what}. Change what you get, or stop, from the links below.`;
       return {
         subject,
-        html: shell(
-          site,
-          subject,
-          `<h1 style="margin:0 0 16px;font-family:${SANS};font-size:26px;font-weight:650;letter-spacing:-0.03em;line-height:1.15;color:${PALETTE.ink}">${escape(subject)}</h1>${paragraph(intro)}${button('Your preferences', input.links.manage)}`,
-          `${escape(footerLine)}<br>${footerLinks(input.links)}`,
-          PALETTE.ink,
-        ),
+        values: common,
+        accent: PALETTE.ink,
+        footer,
+        body: `${heading(escape(subject), 16)}${paragraph(escape(intro))}${button('Your preferences', input.links.manage)}`,
         text: [
           subject,
           '',
@@ -200,20 +214,15 @@ export function renderEmail(input: EmailInput, settings: Values, site: EmailSite
         title: input.post.title,
         author: input.post.author.name,
         about: input.post.project ? ` about ${input.post.project.name}` : '',
-      };
-      const subject = fill(settings['email.post.subject'], values);
-      const intro = fill(settings['email.post.body'], values);
+      } satisfies Supplied<'post'>;
       return {
-        subject,
-        html: shell(
-          site,
-          subject,
-          `${paragraph(intro)}${postCard(input.post, true)}`,
-          `${escape(footerLine)}<br>${footerLinks(input.links)}`,
-          input.post.author.accent,
-        ),
+        subject: fill(settings['email.post.subject'], values),
+        values,
+        accent: input.post.author.accent,
+        footer,
+        body: `${paragraph(region('email.post.body', values))}${postCard(input.post, true)}`,
         text: [
-          intro,
+          fill(settings['email.post.body'], values),
           '',
           postText(input.post, true),
           '',
@@ -228,22 +237,18 @@ export function renderEmail(input: EmailInput, settings: Values, site: EmailSite
         ...common,
         count: String(input.posts.length),
         posts: input.posts.length === 1 ? 'post' : 'posts',
-      };
+      } satisfies Supplied<'digest'>;
       const subject = fill(settings['email.digest.subject'], values);
-      const intro = fill(settings['email.digest.body'], values);
       return {
         subject,
-        html: shell(
-          site,
-          subject,
-          `${meta([`since ${day(input.since)}`, `${input.posts.length} ${values.posts}`])}<h1 style="margin:0 0 12px;font-family:${SANS};font-size:26px;font-weight:650;letter-spacing:-0.03em;line-height:1.15;color:${PALETTE.ink}">${escape(subject)}</h1>${paragraph(intro)}<div style="height:10px"></div>${input.posts.map((post) => postCard(post, false)).join('')}`,
-          `${escape(footerLine)}<br>${footerLinks(input.links)}`,
-          input.posts[0]?.author.accent ?? PALETTE.ink,
-        ),
+        values,
+        accent: input.posts[0]?.author.accent ?? PALETTE.ink,
+        footer,
+        body: `${meta([`since ${day(input.since)}`, `${input.posts.length} ${values.posts}`])}${heading(region('email.digest.subject', values), 12)}${paragraph(region('email.digest.body', values))}<div style="height:10px"></div>${input.posts.map((post) => postCard(post, false)).join('')}`,
         text: [
           subject,
           '',
-          intro,
+          fill(settings['email.digest.body'], values),
           '',
           ...input.posts.flatMap((post) => [postText(post, false), '']),
           footerLine,
@@ -253,4 +258,21 @@ export function renderEmail(input: EmailInput, settings: Values, site: EmailSite
       };
     }
   }
+}
+
+export function renderEmail(input: EmailInput, settings: Values, site: EmailSite): RenderedEmail {
+  const { subject, body, footer, accent, text } = compose(input, settings, site, (key, values) =>
+    escape(fill(settings[key], values)),
+  );
+  return { subject, html: shell(subject, frame(site, body, footer, accent)), text };
+}
+
+export function previewEmail(input: EmailInput, settings: Values, site: EmailSite): EmailPreview {
+  const { body, footer, accent, values } = compose(
+    input,
+    settings,
+    site,
+    (key, slot) => `<span data-slot="${key}" data-values="${escape(JSON.stringify(slot))}"></span>`,
+  );
+  return { body: frame(site, body, footer, accent), values };
 }

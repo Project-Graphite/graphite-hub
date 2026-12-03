@@ -8,7 +8,7 @@ import { Page } from '../components/Shell';
 import Status from '../components/Status';
 import { hubContext } from '../context';
 import { day, shortTag } from '../format';
-import { useRoot } from '../hub';
+import { CONSOLE_LINES } from '../site';
 import { useLiveMessages } from '../live';
 import { topicsFor } from '../topics';
 import type { Day } from '../types';
@@ -19,12 +19,12 @@ const DAY_MS = 86_400_000;
 export const handle = topicsFor('status');
 
 export function loader({ context }: Route.LoaderArgs) {
-  const { reads, directory, settings, presence } = context.get(hubContext);
+  const { reads, directory, presence } = context.get(hubContext);
   return {
     running: reads.running(directory),
     up: reads.upNow(),
     uptime: reads.uptime(DAYS),
-    lines: reads.consoleLines(settings['rail.console.lines'] * 3),
+    lines: reads.consoleLines(CONSOLE_LINES * 3),
     today: new Date().toISOString().slice(0, 10),
     countries: presence.countries(),
   };
@@ -54,7 +54,7 @@ function Strip({ days, today }: { days: Day[]; today: string }) {
 
 export default function StatusPage({ loaderData }: Route.ComponentProps) {
   const { running, up, uptime, lines, today, countries } = loaderData;
-  const limit = useRoot()!.settings['rail.console.lines'] * 3;
+  const limit = CONSOLE_LINES * 3;
   const live = running.filter((project) => up.includes(project.slug)).length;
   const [pinged, setPinged] = useState<Record<string, string>>({});
   useLiveMessages(({ topic, key, id }) => {

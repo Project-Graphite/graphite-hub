@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router';
 import type { Route } from './+types/blog';
 import { accentStyle, Avatar, Button, Panel } from '../components/kit/basics';
 import { Chips } from '../components/kit/directory';
-import { Editable } from '../components/kit/Editable';
 import { Console } from '../components/kit/live';
 import { Fact, PageHeader } from '../components/kit/page';
 import { PostCard, WritingStrip } from '../components/kit/posts';
@@ -11,7 +10,9 @@ import { SubscribePanel } from '../components/kit/subscribe';
 import { Page } from '../components/Shell';
 import { hubContext } from '../context';
 import { plural } from '../format';
-import { useHub, useRoot } from '../hub';
+import { SettingText } from '../editing';
+import { useHub } from '../hub';
+import { CONSOLE_LINES, publicSettings } from '../site';
 import { viewerHandle } from '../pages/blog';
 import { topicsFor } from '../topics';
 
@@ -20,7 +21,8 @@ export const handle = topicsFor('blog');
 export function loader({ context }: Route.LoaderArgs) {
   const hub = context.get(hubContext);
   return {
-    lines: hub.reads.consoleLines(hub.settings['rail.console.lines']),
+    settings: publicSettings(hub.settings, 'blog.'),
+    lines: hub.reads.consoleLines(CONSOLE_LINES),
     writer: viewerHandle(hub) !== null,
     month: hub.directory.posts.filter(
       (post) => Date.now() - Date.parse(post.publishedAt) < 30 * 86_400_000,
@@ -30,9 +32,8 @@ export function loader({ context }: Route.LoaderArgs) {
 
 export default function Blog({ loaderData }: Route.ComponentProps) {
   const hub = useHub();
-  const settings = useRoot()!.settings;
   const [params, setParams] = useSearchParams();
-  const [shown, setShown] = useState(settings['blog.page.count']);
+  const [shown, setShown] = useState(12);
   const author = params.get('author') ?? '';
   const project = params.get('project') ?? '';
   const tag = params.get('tag') ?? '';
@@ -103,7 +104,7 @@ export default function Blog({ loaderData }: Route.ComponentProps) {
           )}
           <Console
             initial={loaderData.lines}
-            limit={settings['rail.console.lines']}
+            limit={CONSOLE_LINES}
             link={{ to: '/status', label: 'status' }}
           />
         </>
@@ -112,8 +113,8 @@ export default function Blog({ loaderData }: Route.ComponentProps) {
       <div className="blog">
         <PageHeader
           path="/blog"
-          title={<Editable setting="blog.title" />}
-          subtitle={<Editable setting="blog.intro" />}
+          title={<SettingText setting="blog.title" />}
+          subtitle={<SettingText setting="blog.intro" />}
           actions={
             <>
               {loaderData.writer && (
@@ -141,10 +142,7 @@ export default function Blog({ loaderData }: Route.ComponentProps) {
 
         {!filtering && hub.posts.length > 1 && (
           <section className="band latest">
-            <WritingStrip
-              posts={hub.posts.slice(0, settings['blog.filmstrip.count'])}
-              label="latest posts"
-            />
+            <WritingStrip posts={hub.posts.slice(0, 6)} label="latest posts" />
           </section>
         )}
 
@@ -200,11 +198,7 @@ export default function Blog({ loaderData }: Route.ComponentProps) {
             )}
             {posts.length > shown && (
               <div className="more-row">
-                <button
-                  type="button"
-                  className="chip-button"
-                  onClick={() => setShown(shown + settings['blog.page.count'])}
-                >
+                <button type="button" className="chip-button" onClick={() => setShown(shown + 12)}>
                   {posts.length - shown} more
                 </button>
               </div>

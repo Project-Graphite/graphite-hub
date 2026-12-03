@@ -70,7 +70,6 @@ export const ROUTE_TOPICS = {
   'blog-new': PAGE,
   'blog-mine': PAGE,
   'post-editor': PAGE,
-  editor: PAGE,
   subscribe: PAGE,
   subscription: PAGE,
   search: PAGE,

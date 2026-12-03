@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { defaults } from '../app/settings.ts';
+import { defaults, SETTINGS, type KeyOfKind } from '../app/settings.ts';
 import type { Directory } from '../app/types.ts';
 import { createJobs } from './jobs.ts';
 import type { Outgoing } from './mail.ts';
@@ -21,9 +21,6 @@ const directory: Directory = {
       coverUrl: null,
       listed: true,
       headline: null,
-      bio: null,
-      stack: [],
-      links: [],
       publicRepos: null,
       followers: null,
       joined: null,
@@ -46,7 +43,6 @@ const directory: Directory = {
       status: 'live',
       pinned: false,
       pinOrder: null,
-      showcase: null,
       url: null,
       path: '/strata',
       coverUrl: null,
@@ -364,6 +360,76 @@ describe('previews', () => {
       assert.doesNotMatch(email.html, /\{\{/);
       assert.match(email.html, /<!DOCTYPE html>/);
       assert.match(email.text, /hub\.test/);
+    }
+  });
+
+  it('marks each editable region with its template and the values that fill it', () => {
+    const { subscribers } = setup();
+    const slots = (kind: 'confirm' | 'post' | 'digest') =>
+      [...subscribers.preview(kind).body.matchAll(/data-slot="([^"]+)"/g)].map(([, key]) => key);
+
+    assert.deepEqual(slots('confirm'), ['email.confirm.subject', 'email.confirm.body']);
+    assert.deepEqual(slots('post'), ['email.post.body', 'email.footer']);
+    assert.deepEqual(slots('digest'), [
+      'email.digest.subject',
+      'email.digest.body',
+      'email.footer',
+    ]);
+
+    const post = subscribers.preview('post');
+    assert.doesNotMatch(post.body, /<!DOCTYPE|\{\{/);
+    assert.equal(post.values.site, 'Project Graphite');
+    assert.match(post.body, /data-values="\{&quot;site&quot;:&quot;Project Graphite&quot;/);
+  });
+
+  it('escapes a hostile post title, member name and template in the preview and the email', async () => {
+    const hostile = '<img src=x onerror=1>"&';
+    const member = directory.members[0];
+    const named = member.name;
+    member.name = `Amr ${hostile}`;
+    try {
+      const { subscribers, subscribe, delivered, linkOf, posts, now, settings } = setup();
+      settings['email.post.body'] = `{{author}} wrote {{title}} ${hostile}`;
+      await subscribe('reader@example.com');
+      await subscribers.sends.drain(now());
+      const [, id, signature] = linkOf(delivered[0], 'confirm');
+      await subscribers.confirm(subscribers.verify('confirm', id, signature)!.id);
+      await publishPost(posts, `Hello ${hostile}`);
+      await subscribers.sends.drain(now());
+      assert.equal(delivered.length, 2);
+      for (const html of [delivered[1].html, subscribers.preview('post').body]) {
+        assert.doesNotMatch(html, /<img src=x/);
+        assert.match(html, /Hello &lt;img src=x onerror=1&gt;&quot;&amp;/);
+        assert.match(html, /Amr &lt;img src=x onerror=1&gt;&quot;&amp;/);
+      }
+      assert.match(
+        delivered[1].html,
+        /wrote Hello &lt;img src=x onerror=1&gt;&quot;&amp; &lt;img src=x onerror=1&gt;&quot;&amp;/,
+      );
+    } finally {
+      member.name = named;
+    }
+  });
+
+  it('lets each template use exactly the variables its email supplies', () => {
+    const { subscribers } = setup();
+    const allowed = (key: string) => [...SETTINGS[key as KeyOfKind<'text'>].variables].sort();
+    for (const kind of ['confirm', 'post', 'digest'] as const) {
+      const preview = subscribers.preview(kind);
+      assert.deepEqual(Object.keys(preview.values).sort(), allowed(`email.${kind}.subject`), kind);
+      for (const [, key, values] of preview.body.matchAll(
+        /data-slot="([^"]+)" data-values="([^"]+)"/g,
+      )) {
+        const supplied = JSON.parse(
+          values
+            .replace(/&quot;/g, '"')
+            .replace(/&apos;/g, "'")
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&amp;/g, '&'),
+        ) as Record<string, string>;
+        assert.deepEqual(Object.keys(supplied).sort(), allowed(key), key);
+      }
     }
   });
 });

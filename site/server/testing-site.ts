@@ -71,7 +71,7 @@ async function openHub(build: () => Promise<ServerBuild>, assets: ViteDevServer[
   const capture = createErrors(db, bus, async () => true);
   const sessions = createSessions(redis, config.sessionSecret);
   const settings = createSettings(db, bus);
-  const snapshot = createSnapshot(db, bus, settings);
+  const snapshot = createSnapshot(db, bus);
   const auth = createAuth(sessions, redis, (login) => snapshot.departed(login));
   const presence = createPresence(redis, bus, (handle) =>
     snapshot.get().members.some((member) => member.handle === handle && member.listed),
@@ -106,7 +106,7 @@ async function openHub(build: () => Promise<ServerBuild>, assets: ViteDevServer[
       snapshot,
       settings,
       reads: createReads(db, bus),
-      admin: createAdmin(db, bus, settings, sessions),
+      admin: createAdmin(db, bus, sessions),
       share: createShare(),
       profiles,
       projects,

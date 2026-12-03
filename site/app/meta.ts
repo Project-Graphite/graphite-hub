@@ -101,7 +101,7 @@ export function describeMember(model: Model, member: Member) {
   const builds = [...model.epicsForMember(member), ...model.projectsForMember(member)].map(
     (project) => project.name,
   );
-  const lead = (member.headline ?? member.bio)?.trim().replace(/[.\s]+$/, '');
+  const lead = member.headline?.trim().replace(/[.\s]+$/, '');
   if (!lead) {
     return clip(
       `${member.name} ${builds.length > 0 ? `builds ${enumerate(builds)} at ${SITE}` : `is a member of ${SITE}`}.`,
@@ -247,20 +247,6 @@ export function metaFor(model: Model | undefined, rawPath: string, headline: str
           subject: { kind: 'changelog', of: logged },
         }
       : notFound(path);
-  }
-
-  if (path.endsWith('/edit')) {
-    const base = path.slice(0, -'/edit'.length);
-    const handle = base.match(/^\/members\/([^/]+)$/)?.[1];
-    const member = handle ? model.memberByHandle(handle) : model.resolve(base).member;
-    if (member) {
-      return {
-        title: `Editing ${member.name} — ${SITE}`,
-        description: `The editor for ${member.name}'s page.`,
-        canonical: absolute(member.path),
-        noindex: true,
-      };
-    }
   }
 
   const handle = path.match(/^\/members\/([^/]+)$/)?.[1];

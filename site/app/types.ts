@@ -28,7 +28,6 @@ export interface Project {
   status: ProjectStatus;
   pinned: boolean;
   pinOrder: number | null;
-  showcase: ProjectShowcase | null;
   url: string | null;
   path: string;
   coverUrl: string | null;
@@ -56,9 +55,6 @@ export interface Member {
   coverUrl: string | null;
   listed: boolean;
   headline: string | null;
-  bio: string | null;
-  stack: StackGroup[];
-  links: MemberLink[];
   publicRepos: number | null;
   followers: number | null;
   joined: string | null;

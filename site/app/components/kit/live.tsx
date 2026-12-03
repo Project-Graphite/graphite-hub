@@ -16,7 +16,7 @@ import {
 import { releaseLine } from '../../model';
 import { useCountUp, useCycle } from '../../motion/motion';
 import type { COUNTERS } from '../../settings';
-import type { ConsoleLine, Counts, Release } from '../../types';
+import type { ConsoleLine, Release } from '../../types';
 import Status from '../Status';
 import { accentStyle, Fold } from './basics';
 
@@ -79,7 +79,7 @@ export function Views({ kind, id }: { kind: 'post' | 'project'; id: string }) {
   ) : null;
 }
 
-const COUNTER_LABEL: Record<(typeof COUNTERS)[number], string> = {
+export const COUNTER_LABEL: Record<(typeof COUNTERS)[number], string> = {
   members: 'members',
   projects: 'projects',
   live: 'live right now',
@@ -87,26 +87,12 @@ const COUNTER_LABEL: Record<(typeof COUNTERS)[number], string> = {
   deploys: 'deploys this week',
 };
 
-function Counter({ value, label }: { value: number; label: string }) {
+export function Counter({ value, label }: { value: number; label: string }) {
   const shown = useCountUp(value);
   return (
     <div className="counter">
       <div className="n">{shown}</div>
       <div className="l">{label}</div>
-    </div>
-  );
-}
-
-export function Counters({ counts, shown }: { counts: Counts; shown: string[] }) {
-  return (
-    <div className="counters">
-      {shown.map((key) => (
-        <Counter
-          key={key}
-          value={counts[key as keyof Counts]}
-          label={COUNTER_LABEL[key as keyof Counts]}
-        />
-      ))}
     </div>
   );
 }

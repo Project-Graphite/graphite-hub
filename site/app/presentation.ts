@@ -8,6 +8,8 @@ export interface Feature {
 
 export const STATUSES: ProjectStatus[] = ['live', 'wip', 'archived', 'source-only'];
 
+export const STUDY = ['problem', 'approach', 'outcome'] as const;
+
 export const PROJECT_LIMITS = {
   name: { min: 2, max: 60 },
   summary: { min: 20, max: 240 },

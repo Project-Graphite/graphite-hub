@@ -3,7 +3,6 @@ import { describe, it } from 'node:test';
 import { createBus, type Delivery, type HubEvent } from './bus.ts';
 import { createProfiles } from './profiles.ts';
 import type { Redis } from './redis.ts';
-import { createSettings } from './settings.ts';
 import { createSnapshot } from './snapshot.ts';
 import { memoryDatabase } from './testing.ts';
 
@@ -113,7 +112,7 @@ describe('bus', () => {
       "INSERT INTO members (handle, login, name, avatar_url, role, joined_at, synced_at) VALUES ('amrmscll', 'AmrMsCLL', 'Amr', '', 'owner', 'now', 'now')",
     ).run();
     const bus = createBus(db, redis(true).redis);
-    const snapshot = createSnapshot(db, bus, createSettings(db, bus));
+    const snapshot = createSnapshot(db, bus);
     const profiles = createProfiles(db, bus);
     assert.equal(snapshot.get().members[0].headline, 'Full-stack Software Engineer');
     await profiles.save('amrmscll', { fields: { headline: 'Saved while Redis was away' } }, 'x');

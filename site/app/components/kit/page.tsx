@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Hub } from '../../context';
-import { useRoot } from '../../hub';
+import { CONSOLE_LINES } from '../../site';
 import { useCountUp } from '../../motion/motion';
 import type { ConsoleLine, Running } from '../../types';
 import { Console } from './live';
@@ -69,19 +69,18 @@ export function PageHeader({
   );
 }
 
-export function loadRail({ reads, directory, settings }: Hub) {
+export function loadRail({ reads, directory }: Hub) {
   return {
     running: reads.running(directory),
-    lines: reads.consoleLines(settings['rail.console.lines']),
+    lines: reads.consoleLines(CONSOLE_LINES),
   };
 }
 
 export function StandardRail({ running, lines }: { running: Running[]; lines: ConsoleLine[] }) {
-  const limit = useRoot()!.settings['rail.console.lines'];
   return (
     <>
       <RunningPanel running={running} />
-      <Console initial={lines} limit={limit} link={{ to: '/status', label: 'status' }} />
+      <Console initial={lines} limit={CONSOLE_LINES} link={{ to: '/status', label: 'status' }} />
     </>
   );
 }

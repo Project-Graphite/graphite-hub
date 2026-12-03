@@ -1,4 +1,5 @@
 import { STATUS_LABEL, type Model } from './model.ts';
+import { ACCENTS } from './site.ts';
 
 export interface ShareCard {
   label: string;
@@ -20,23 +21,18 @@ const FIXED: Record<string, { label: string; title: string }> = {
   '/privacy': { label: 'privacy', title: 'What this site keeps' },
 };
 
-export function shareCard(
-  model: Model,
-  path: string,
-  headline: string,
-  accents: string[],
-): ShareCard | undefined {
+export function shareCard(model: Model, path: string, headline: string): ShareCard | undefined {
   const fixed = FIXED[path];
   if (path === '/') {
     return {
       label: 'project-graphite.com',
       title: headline,
       subtitle: `${model.members.length} members · ${model.rootProjects.length} projects`,
-      accent: accents[0],
+      accent: ACCENTS[0],
     };
   }
   if (fixed) {
-    return { ...fixed, subtitle: 'project-graphite.com', accent: accents[0] };
+    return { ...fixed, subtitle: 'project-graphite.com', accent: ACCENTS[0] };
   }
   const post = model.posts.find((entry) => entry.path === path);
   if (post) {
@@ -45,7 +41,7 @@ export function shareCard(
       label: writer ? `${writer.name} · ${post.readingMinutes} min read` : 'post',
       title: post.title,
       subtitle: post.summary || 'project-graphite.com',
-      accent: writer?.accent ?? accents[0],
+      accent: writer?.accent ?? ACCENTS[0],
     };
   }
   const logged = model.changelogOf(path);
@@ -61,7 +57,7 @@ export function shareCard(
       accent:
         'handle' in logged
           ? logged.accent
-          : (model.memberByHandle(logged.owner)?.accent ?? accents[0]),
+          : (model.memberByHandle(logged.owner)?.accent ?? ACCENTS[0]),
     };
   }
   const blogOf = path.match(/^(.+)\/blog$/)?.[1];
@@ -89,10 +85,14 @@ export function shareCard(
         project.url?.replace('https://', '') ?? `${project.slug} · ${STATUS_LABEL[project.status]}`,
       title: project.name,
       subtitle: project.summary,
-      accent: model.memberByHandle(project.owner)?.accent ?? accents[0],
+      accent: model.memberByHandle(project.owner)?.accent ?? ACCENTS[0],
     };
   }
   return undefined;
+}
+
+export function shareAlt({ title, subtitle }: ShareCard) {
+  return `${title.replace(/[.!?\s]+$/, '')}. ${subtitle}`;
 }
 
 export function shareHash(card: ShareCard) {

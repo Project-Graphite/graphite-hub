@@ -1,6 +1,8 @@
 import { Fragment, type ReactNode } from 'react';
+import { useEditKit, type ProfileEditor } from '../../editing';
 import { BLOCK_LABEL, embedSource, uploadUrl, type Block, type ShortLink } from '../../profile';
-import { useHub, useRoot } from '../../hub';
+import { useHub } from '../../hub';
+import { TIMELINE_DAYS } from '../../site';
 import type { Model } from '../../model';
 import type { Member, Project } from '../../types';
 import ProjectTile from '../ProjectTile';
@@ -27,7 +29,6 @@ interface Context {
   member: Member;
   profile: PageProfile;
   today: string;
-  days: number;
 }
 
 function projectsBody(block: Extract<Block, { type: 'projects' }>, { hub, member }: Context) {
@@ -40,7 +41,7 @@ function projectsBody(block: Extract<Block, { type: 'projects' }>, { hub, member
     return null;
   }
   return block.layout === 'windows' ? (
-    <div className="band-grid two mt-0">
+    <div className="band-grid two flush">
       {projects.map((project) => (
         <Window key={project.slug} project={project} owner={hub.memberByHandle(project.owner)} />
       ))}
@@ -54,7 +55,7 @@ function projectsBody(block: Extract<Block, { type: 'projects' }>, { hub, member
   );
 }
 
-function timelineBody({ hub, member, today, days }: Context) {
+function timelineBody({ hub, member, today }: Context) {
   const releases = hub.releasesOwnedBy(member);
   return (
     releases.length > 0 && (
@@ -63,7 +64,7 @@ function timelineBody({ hub, member, today, days }: Context) {
         accentOf={() => member.accent}
         projectOf={(release) => hub.projectBySlug(release.project)}
         today={today}
-        days={days}
+        days={TIMELINE_DAYS}
         showProject
       />
     )
@@ -84,22 +85,20 @@ function body(block: Block, context: Context): ReactNode {
   const { member, profile } = context;
   switch (block.type) {
     case 'bio':
-      return (
-        profile.bio && <p className="max-w-[60ch] whitespace-pre-line text-muted">{profile.bio}</p>
-      );
+      return profile.bio && <p className="prose-block">{profile.bio}</p>;
     case 'projects':
       return projectsBody(block, context);
     case 'stack':
       return (
         block.groups.length > 0 && (
-          <dl className="mono-sm grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-8 gap-y-3">
+          <dl className="stack">
             {block.groups.map((group) => (
-              <Fragment key={group.group}>
-                <dt className="text-faint">{group.group}</dt>
-                <dd className="m-0">
+              <div key={group.group}>
+                <dt>{group.group}</dt>
+                <dd>
                   <TagList tags={group.items} />
                 </dd>
-              </Fragment>
+              </div>
             ))}
           </dl>
         )
@@ -125,7 +124,7 @@ function body(block: Block, context: Context): ReactNode {
     case 'links':
       return (
         block.links.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+          <div className="link-row">
             {block.links.map((link) => (
               <Button key={link.url} to={link.url}>
                 {link.label} ↗
@@ -138,13 +137,13 @@ function body(block: Block, context: Context): ReactNode {
       return (
         member.alias &&
         profile.shortLinks.length > 0 && (
-          <ul className="mono-sm grid gap-2">
+          <ul className="short-links">
             {profile.shortLinks.map((link) => (
               <li key={link.name}>
                 <a href={`/${member.alias}/go/${link.name}`} className="rule-link">
                   /{member.alias}/go/{link.name}
                 </a>
-                <span className="ml-3 text-faint">{new URL(link.url).host}</span>
+                <span className="host">{new URL(link.url).host}</span>
               </li>
             ))}
           </ul>
@@ -174,13 +173,15 @@ function body(block: Block, context: Context): ReactNode {
         )
       );
     case 'text':
-      return <p className="max-w-[64ch] whitespace-pre-line text-muted">{block.body}</p>;
+      return block.body && <p className="prose-block">{block.body}</p>;
     case 'quote':
       return (
-        <blockquote className="quote">
-          <p>{block.text}</p>
-          {block.source && <cite>{block.source}</cite>}
-        </blockquote>
+        block.text && (
+          <blockquote className="quote">
+            <p>{block.text}</p>
+            {block.source && <cite>{block.source}</cite>}
+          </blockquote>
+        )
       );
     case 'embed':
       return (
@@ -201,20 +202,56 @@ export function blockTitle(block: Block) {
   return block.type === 'text' && block.title ? block.title : BLOCK_LABEL[block.type];
 }
 
+function frame(block: Block, label: ReactNode, content: ReactNode) {
+  return (
+    <div id={block.id}>
+      <Section label={label}>{content}</Section>
+    </div>
+  );
+}
+
 export function useRenderedBlocks(member: Member, profile: PageProfile, today: string) {
   const hub = useHub();
-  const days = useRoot()!.settings['home.timeline.days'];
-  const context = { hub, member, profile, today, days };
+  const context = { hub, member, profile, today };
   return profile.blocks.flatMap((block) => {
     const content = body(block, context);
     return content ? [{ block, content }] : [];
   });
 }
 
-export function Blocks({ rendered }: { rendered: ReturnType<typeof useRenderedBlocks> }) {
-  return rendered.map(({ block, content }) => (
-    <div key={block.id} id={block.id}>
-      <Section label={blockTitle(block)}>{content}</Section>
-    </div>
-  ));
+export function Blocks({
+  member,
+  profile,
+  today,
+  editor,
+  hidden = [],
+}: {
+  member: Member;
+  profile: PageProfile;
+  today: string;
+  editor?: ProfileEditor | null;
+  hidden?: { slug: string; name: string }[];
+}) {
+  const hub = useHub();
+  const kit = useEditKit();
+  const context = { hub, member, profile, today };
+  if (kit && editor) {
+    return (
+      <kit.EditableBlocks
+        editor={editor}
+        alias={member.alias}
+        shortLinks={profile.shortLinks}
+        credited={creditedProjects(hub, member)}
+        hidden={hidden}
+        view={(block) => body(block, context)}
+        frame={frame}
+      />
+    );
+  }
+  return profile.blocks.map((block) => {
+    const content = body(block, context);
+    return (
+      content && <Fragment key={block.id}>{frame(block, blockTitle(block), content)}</Fragment>
+    );
+  });
 }

@@ -70,9 +70,6 @@ export function createSettings(db: Database, bus: Bus) {
       return current;
     },
     set: write,
-    reset(key: SettingKey, by: string) {
-      return write(key, defaults()[key], by);
-    },
     history(key: SettingKey): SettingVersion[] {
       return db
         .prepare(

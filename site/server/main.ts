@@ -60,7 +60,7 @@ const live = createLive(bus, auth, presence, {
 });
 const sync = createSync(db, bus, sessions, capture);
 const settings = createSettings(db, bus);
-const snapshot = createSnapshot(db, bus, settings);
+const snapshot = createSnapshot(db, bus);
 const views = createViews(db, redis, bus, {
   exists: (kind, key) =>
     kind === 'post'
@@ -138,7 +138,7 @@ const app = createApp(
     snapshot,
     settings,
     reads: createReads(db, bus),
-    admin: createAdmin(db, bus, settings, sessions),
+    admin: createAdmin(db, bus, sessions),
     share: createShare(),
     profiles,
     projects,
