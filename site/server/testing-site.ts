@@ -57,7 +57,15 @@ async function openHub(build: () => Promise<ServerBuild>, assets: ViteDevServer[
   Object.assign(config, { webhookSecret: SECRETS.webhook, deployReportSecret: SECRETS.deploys });
   const db = memoryDatabase();
   const prefix = `hub-test:${randomUUID()}:`;
-  const redis = new Redis(config.redisUrl, { keyPrefix: prefix, maxRetriesPerRequest: 2 });
+  const redis = new Redis(config.redisUrl, {
+    keyPrefix: prefix,
+    maxRetriesPerRequest: 2,
+    lazyConnect: true,
+  });
+  await redis.connect().catch((error: unknown) => {
+    redis.disconnect();
+    throw new Error('The test site cannot reach Redis at REDIS_URL', { cause: error });
+  });
   const uploadsDirectory = mkdtempSync(path.join(tmpdir(), 'hub-site-'));
   const bus = createBus(db, redis);
   const capture = createErrors(db, bus, async () => true);
@@ -183,16 +191,19 @@ async function openHub(build: () => Promise<ServerBuild>, assets: ViteDevServer[
   }
 
   async function close() {
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
-    await collab.destroy();
-    jobs.stop();
-    const keys = await redis.keys(`${prefix}*`);
-    if (keys.length > 0) {
-      await redis.del(...keys.map((key) => key.slice(prefix.length)));
+    try {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+      await collab.destroy();
+      jobs.stop();
+      const keys = await redis.keys(`${prefix}*`);
+      if (keys.length > 0) {
+        await redis.del(...keys.map((key) => key.slice(prefix.length)));
+      }
+    } finally {
+      redis.disconnect();
+      rmSync(uploadsDirectory, { recursive: true, force: true });
     }
-    redis.disconnect();
-    rmSync(uploadsDirectory, { recursive: true, force: true });
   }
 
   return {
@@ -239,9 +250,15 @@ export function testSite() {
       return hub;
     },
     async close() {
-      await Promise.all(open.map((hub) => hub.close()));
-      await (await vite)?.close();
-      rmSync(cacheDir, { recursive: true, force: true });
+      try {
+        await Promise.all(open.map((hub) => hub.close()));
+      } finally {
+        try {
+          await (await vite)?.close();
+        } finally {
+          rmSync(cacheDir, { recursive: true, force: true });
+        }
+      }
     },
   };
 }
