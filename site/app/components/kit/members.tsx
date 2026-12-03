@@ -1,10 +1,10 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
-import { plural } from '../../format';
 import { useOnline } from '../../live';
 import { useMotion, useSpotlight } from '../../motion/motion';
 import type { Member } from '../../types';
 import { accentStyle, Avatar } from './basics';
+import { ProjectCount } from './panels';
 
 function MemberRow({
   member,
@@ -25,14 +25,6 @@ function MemberRow({
       </span>
       <ProjectCount count={projects} />
     </Link>
-  );
-}
-
-export function ProjectCount({ count }: { count: number }) {
-  return (
-    <span className="count" aria-label={`${count} ${plural(count, 'project')}`}>
-      {count}
-    </span>
   );
 }
 

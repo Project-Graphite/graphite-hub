@@ -1,11 +1,18 @@
 import { Link } from 'react-router';
-import { day, shortTag } from '../../format';
+import { day, plural, shortTag } from '../../format';
 import { useOnline } from '../../live';
 import { changelogPath, releaseLine } from '../../model';
 import type { Member, Message, Project, Release, Running } from '../../types';
 import Status from '../Status';
 import { Avatar, Panel } from './basics';
-import { ProjectCount } from './members';
+
+export function ProjectCount({ count }: { count: number }) {
+  return (
+    <span className="count" aria-label={`${count} ${plural(count, 'project')}`}>
+      {count}
+    </span>
+  );
+}
 
 export function MembersPanel({
   members,
