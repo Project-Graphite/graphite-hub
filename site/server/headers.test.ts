@@ -117,7 +117,10 @@ describe('request bodies', () => {
   });
 
   it('keeps reading a refused body, and drops the connection if it is still arriving after a deadline', async (t) => {
-    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const deadlines: { ms: number; expire: () => void }[] = [];
+    t.mock.method(globalThis, 'setTimeout', (expire: () => void, ms: number) =>
+      deadlines.push({ ms, expire }),
+    );
     const request = Object.assign(new PassThrough(), {
       method: 'POST',
       path: '/messages',
@@ -144,7 +147,9 @@ describe('request bodies', () => {
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(request.destroyed, false);
     assert.equal(request.readableFlowing, true);
-    t.mock.timers.tick(60_000);
+    assert.equal(deadlines.length, 1);
+    assert.ok(deadlines[0].ms > 0 && Number.isFinite(deadlines[0].ms));
+    deadlines[0].expire();
     assert.equal(request.destroyed, true);
   });
 });
