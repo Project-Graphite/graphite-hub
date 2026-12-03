@@ -56,14 +56,14 @@ async function membership(token: string) {
   return found?.state === 'active' ? { owner: found.role === 'admin' } : undefined;
 }
 
-export function createAuth(sessions: Sessions, redis: Redis) {
+export function createAuth(sessions: Sessions, redis: Redis, departed: (login: string) => boolean) {
   async function current(request: IncomingMessage, response: ServerResponse) {
     const id = cookies(request)[SESSION_COOKIE];
     const session = await sessions.read(id).catch((error: unknown) => {
       log.warn({ err: error }, 'session store unreachable; serving as a visitor');
       return undefined;
     });
-    if (!id || !session) {
+    if (!id || !session || departed(session.login)) {
       return undefined;
     }
     if (config.dev || Date.now() - session.checkedAt < RECHECK_MS) {

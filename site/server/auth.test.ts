@@ -54,12 +54,36 @@ describe('the current session', () => {
     } as unknown as Sessions;
     const headers: string[] = [];
     const response = { appendHeader: (_name: string, value: string) => headers.push(value) };
-    const { current } = createAuth(sessions, {} as Redis);
+    const { current } = createAuth(sessions, {} as Redis, () => false);
     assert.equal(
       await current(request({ cookie: 'hub_session=abc' }), response as never),
       undefined,
     );
     assert.deepEqual(headers, []);
+  });
+
+  it('serves a member who left as a visitor and keeps the session for their return', async () => {
+    const session: Session = {
+      login: 'Omar-Mohamed24',
+      owner: false,
+      avatarUrl: 'https://avatars.githubusercontent.com/u/2',
+      token: 'sealed',
+      csrf: 'csrf',
+      createdAt: '2026-11-18T00:00:00.000Z',
+      checkedAt: Date.now(),
+    };
+    const destroyed: string[] = [];
+    const sessions = {
+      read: async () => session,
+      destroy: async (id: string) => void destroyed.push(id),
+    } as unknown as Sessions;
+    const left = new Set(['omar-mohamed24']);
+    const { current } = createAuth(sessions, {} as Redis, (login) => left.has(login.toLowerCase()));
+    const visit = () => current(request({ cookie: 'hub_session=abc' }), {} as never);
+    assert.equal(await visit(), undefined);
+    assert.deepEqual(destroyed, []);
+    left.clear();
+    assert.equal((await visit())?.session.login, 'Omar-Mohamed24');
   });
 });
 
@@ -76,6 +100,7 @@ describe('the ?graphite gate', () => {
   const { gate } = createAuth(
     { read: async (id: string | undefined) => (id ? session : undefined) } as unknown as Sessions,
     {} as Redis,
+    () => false,
   );
 
   async function visit(url: string, { signedIn = false, method = 'GET' } = {}) {

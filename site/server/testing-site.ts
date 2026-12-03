@@ -64,9 +64,9 @@ async function openHub(build: () => Promise<ServerBuild>, assets: ViteDevServer[
     errors.push(error);
   };
   const sessions = createSessions(redis, config.sessionSecret);
-  const auth = createAuth(sessions, redis);
   const settings = createSettings(db, bus);
   const snapshot = createSnapshot(db, bus, settings);
+  const auth = createAuth(sessions, redis, (login) => snapshot.departed(login));
   const presence = createPresence(redis, bus, (handle) =>
     snapshot.get().members.some((member) => member.handle === handle && member.listed),
   );
@@ -114,7 +114,12 @@ async function openHub(build: () => Promise<ServerBuild>, assets: ViteDevServer[
       views,
       auth,
       live: createLive(bus, auth, presence, {
-        handleOf: () => undefined,
+        handleOf: (login) =>
+          db
+            .prepare(
+              'SELECT handle FROM members WHERE login = ? COLLATE NOCASE AND left_at IS NULL',
+            )
+            .get(login)?.handle as string | undefined,
         countryOf: () => undefined,
       }),
       sync: createSync(db, bus, sessions, capture),
@@ -194,6 +199,7 @@ async function openHub(build: () => Promise<ServerBuild>, assets: ViteDevServer[
 
   return {
     db,
+    bus,
     sessions,
     posts,
     profiles,

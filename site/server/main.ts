@@ -47,7 +47,7 @@ const redis = connectRedis(config.redisUrl);
 const bus = createBus(db, redis);
 const capture = createErrors(db, bus, alertOwner);
 const sessions = createSessions(redis, config.sessionSecret);
-const auth = createAuth(sessions, redis);
+const auth = createAuth(sessions, redis, (login) => snapshot.departed(login));
 const presence = createPresence(redis, bus, (handle) =>
   snapshot.get().members.some((member) => member.handle === handle && member.listed),
 );

@@ -55,6 +55,7 @@ function setup() {
   const settings = createSettings(db, bus);
   return {
     db,
+    bus,
     snapshot: createSnapshot(db, bus, settings),
     projects: createProjects(db, bus),
     profiles: createProfiles(db, bus),
@@ -100,6 +101,29 @@ describe('the directory snapshot', () => {
     const directory = snapshot.get();
     assert.ok(!directory.projects.some((project) => project.slug === 'pixelpocket'));
     assert.ok(!directory.releases.some((release) => release.project === 'pixelpocket'));
+  });
+
+  it('knows a login whose member left until a member sync brings them back, and no login it has no row for', async () => {
+    const { db, bus, snapshot } = setup();
+    const synced = (leftAt: string | null) => {
+      db.prepare("UPDATE members SET left_at = ? WHERE handle = 'omar-mohamed24'").run(leftAt);
+      return bus.publish({
+        topic: 'members',
+        kind: 'members',
+        public: true,
+        summary: 'Members synced',
+        detail: {},
+        at: '2026-11-04T00:00:00.000Z',
+      });
+    };
+    assert.equal(snapshot.departed('Omar-Mohamed24'), false);
+    await synced('2026-11-04T00:00:00.000Z');
+    assert.equal(snapshot.departed('Omar-Mohamed24'), true);
+    assert.equal(snapshot.departed('omar-mohamed24'), true);
+    assert.equal(snapshot.departed('AmrMsCLL'), false);
+    assert.equal(snapshot.departed('Newcomer'), false);
+    await synced(null);
+    assert.equal(snapshot.departed('Omar-Mohamed24'), false);
   });
 
   it('leaves out a member who left the organisation, with their posts', () => {

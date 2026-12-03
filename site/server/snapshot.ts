@@ -149,10 +149,12 @@ function build(db: Database, palette: string[]): Directory {
 
 export function createSnapshot(db: Database, bus: Bus, settings: Settings) {
   let current: Directory | undefined;
+  let leftLogins: Set<string> | undefined;
   let healthy = false;
   bus.listen(({ event }) => {
     if (TOPICS.has(event.topic)) {
       current = undefined;
+      leftLogins = undefined;
     }
   });
   return {
@@ -163,6 +165,15 @@ export function createSnapshot(db: Database, bus: Bus, settings: Settings) {
         healthy = true;
       }
       return current;
+    },
+    departed(login: string) {
+      leftLogins ??= new Set(
+        db
+          .prepare('SELECT lower(login) AS login FROM members WHERE left_at IS NOT NULL')
+          .all()
+          .map((row) => row.login as string),
+      );
+      return leftLogins.has(login.toLowerCase());
     },
     get healthy() {
       return healthy;
