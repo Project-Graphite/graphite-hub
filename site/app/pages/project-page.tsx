@@ -14,7 +14,7 @@ import { Page } from '../components/Shell';
 import Status from '../components/Status';
 import TagList from '../components/TagList';
 import type { Hub } from '../context';
-import { PageTools, useEditKit, usePendingProject, useSettings } from '../editing';
+import { PageTools, SettingText, useEditKit, usePendingProject } from '../editing';
 import type { ProjectFields } from '../editing/contract';
 import { day, plural, shortTag } from '../format';
 import { useHub, useRoot } from '../hub';
@@ -99,7 +99,6 @@ function drafted(project: Project, fields: Partial<ProjectFields>): Project {
 export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof loadProject> }) {
   const hub = useHub();
   const root = useRoot()!;
-  const settings = useSettings();
   const kit = useEditKit();
   const { pathname } = useLocation();
   const pending = usePendingProject(loaderData.slug);
@@ -248,7 +247,7 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
 
         {writing.length > 0 && (
           <Section
-            label={settings['blog.project.title']}
+            label={<SettingText setting="blog.project.title" />}
             action={
               <Link to={`/blog?project=${project.slug}`} className="rule-link mono-sm">
                 {writing.length} {plural(writing.length, 'post')}
