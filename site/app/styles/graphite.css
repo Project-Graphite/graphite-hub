@@ -1260,7 +1260,6 @@ textarea.field {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  transition: border-color 0.2s;
 }
 .card:hover {
   border-color: var(--color-line);
