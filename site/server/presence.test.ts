@@ -125,6 +125,21 @@ describe('presence', () => {
     await assert.rejects(presence.touch('t2'), /OOM/);
   });
 
+  it('keeps sweeping after a start that could not reach Redis', async (t) => {
+    t.mock.timers.enable({ apis: ['setInterval'] });
+    const { presence, published, redis, advance } = setup();
+    await presence.join('t1', { handle: 'amrmscll' });
+    (redis as unknown as { scan: () => Promise<never> }).scan = async () => {
+      throw new Error('Connection is closed.');
+    };
+    await assert.rejects(presence.start(), /Connection is closed/);
+    advance(91_000);
+    t.mock.timers.tick(30_000);
+    await new Promise((resolve) => setImmediate(resolve));
+    presence.stop();
+    assert.deepEqual(last(published, 'presence'), { here: 0, online: [] });
+  });
+
   it('keeps nothing but counters in Redis', async () => {
     const { presence, redis } = setup();
     await presence.join('t1', { reading: 'post-1', handle: 'amrmscll', country: 'DE' });

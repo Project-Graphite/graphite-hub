@@ -187,6 +187,7 @@ export function createPresence(
     sweep,
 
     async start() {
+      sweeper = setInterval(() => whileConnected(sweep), SWEEP_MS);
       let cursor = '0';
       do {
         const [next, keys] = await redis.scan(cursor, 'MATCH', 'presence:*', 'COUNT', 200);
@@ -195,7 +196,6 @@ export function createPresence(
           await redis.del(...keys);
         }
       } while (cursor !== '0');
-      sweeper = setInterval(() => whileConnected(sweep), SWEEP_MS);
       await sweep();
     },
 
