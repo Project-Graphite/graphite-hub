@@ -8,7 +8,10 @@ import { Art } from './art';
 export const accentStyle = (accent: string | undefined) =>
   ({ '--accent': accent }) as CSSProperties;
 
-export function menuKey(event: KeyboardEvent, menu: HTMLElement | null) {
+export function menuKey(
+  event: Pick<KeyboardEvent, 'key' | 'preventDefault'>,
+  menu: HTMLElement | null,
+) {
   const items = [...(menu?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];
   const at = items.indexOf(document.activeElement as HTMLElement);
   const to = { ArrowDown: at + 1, ArrowUp: Math.max(at, 0) - 1, Home: 0, End: -1 }[event.key];

@@ -7,8 +7,14 @@ export function PageMenu({ slot }: { slot: (panel: HTMLElement | null) => void }
     menu.querySelector<HTMLElement>('button')?.focus(),
   );
   useEffect(() => {
-    slot(panel.current);
-    return () => slot(null);
+    const menu = panel.current!;
+    const onKey = (event: KeyboardEvent) => menuKey(event, menu);
+    menu.addEventListener('keydown', onKey);
+    slot(menu);
+    return () => {
+      menu.removeEventListener('keydown', onKey);
+      slot(null);
+    };
   }, [slot, panel]);
   return (
     <>
@@ -28,7 +34,6 @@ export function PageMenu({ slot }: { slot: (panel: HTMLElement | null) => void }
         role="menu"
         aria-label="This page"
         className="edit-menu"
-        onKeyDown={(event) => menuKey(event, event.currentTarget)}
       />
     </>
   );
