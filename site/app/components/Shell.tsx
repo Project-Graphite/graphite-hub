@@ -55,22 +55,24 @@ export default function Shell({ children }: { children: ReactNode }) {
             {settings['site.name']}
           </Link>
           <nav aria-label="Primary" className="frame-nav">
-            {visible(settings['site.nav']).map((id) => {
-              const { to, label } = NAV_TARGET[id as keyof typeof NAV_TARGET];
-              return to.startsWith('http') ? (
-                <a key={id} href={to}>
-                  {label}
-                </a>
-              ) : (
-                <NavLink key={id} to={to}>
-                  {label}
-                </NavLink>
-              );
-            })}
-            <button type="button" className="frame-search" onClick={openSearch}>
-              search
-              <span className="kbd">/</span>
-            </button>
+            <div className="frame-links">
+              {visible(settings['site.nav']).map((id) => {
+                const { to, label } = NAV_TARGET[id as keyof typeof NAV_TARGET];
+                return to.startsWith('http') ? (
+                  <a key={id} href={to}>
+                    {label}
+                  </a>
+                ) : (
+                  <NavLink key={id} to={to}>
+                    {label}
+                  </NavLink>
+                );
+              })}
+              <button type="button" className="frame-search" onClick={openSearch}>
+                search
+                <span className="kbd">/</span>
+              </button>
+            </div>
             {root && <LivePulse />}
             <AccountMenu />
           </nav>

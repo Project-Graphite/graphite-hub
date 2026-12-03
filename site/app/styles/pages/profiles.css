@@ -69,13 +69,7 @@
   margin: 0;
   padding: 0 2.5rem 0.5rem 0.25rem;
   list-style: none;
-  overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
-}
-.history ol::-webkit-scrollbar {
-  display: none;
 }
 .history li {
   position: relative;
