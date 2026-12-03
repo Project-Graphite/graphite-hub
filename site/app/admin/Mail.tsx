@@ -22,12 +22,6 @@ type Data = Awaited<ReturnType<typeof loader>>;
 type Kind = keyof Data['mail'];
 type TemplateKey = KeyOfKind<'text'>;
 
-const KINDS = [
-  ['post', 'new post'],
-  ['digest', 'digest'],
-  ['confirm', 'confirmation'],
-] as const;
-
 function token(name: string) {
   const chip = document.createElement('span');
   chip.className = 'mail-token';
@@ -196,7 +190,16 @@ export default function Mail({ mail, email }: Pick<Data, 'mail' | 'email'>) {
 
       <div className="mail-window">
         <div className="mail-bar">
-          <Segmented options={KINDS} value={kind} choose={setKind} label="Email" />
+          <Segmented
+            options={[
+              ['post', 'new post'],
+              ['digest', 'digest'],
+              ['confirm', 'confirmation'],
+            ]}
+            value={kind}
+            choose={setKind}
+            label="Email"
+          />
           <span className="mail-hint">click any outlined text to rewrite it</span>
         </div>
         <dl className="mail-head">

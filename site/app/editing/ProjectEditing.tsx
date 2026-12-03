@@ -86,8 +86,6 @@ export function movePinned(ids: string[], orders: Record<string, number>, label:
   }
 }
 
-const STUDY = ['problem', 'approach', 'outcome'] as const;
-
 export function projectParts(
   editor: ProjectEditor,
   project: Project,
@@ -231,7 +229,7 @@ export function projectParts(
     ),
     study: showcase
       ? Object.fromEntries(
-          STUDY.map((part) => [
+          (['problem', 'approach', 'outcome'] as const).map((part) => [
             part,
             <EditableText
               key={part}
