@@ -530,6 +530,7 @@ function content(
           multiline
           value={block.body}
           label="Text"
+          placeholder="Write something."
           max={LIMITS.text}
           save={(body) => editor.block({ ...block, body }, 'Text')}
         />
@@ -542,6 +543,7 @@ function content(
             multiline
             value={block.text}
             label="Quote"
+            placeholder="A line worth keeping."
             max={LIMITS.quote}
             save={(text) => editor.block({ ...block, text }, 'Quote')}
           />

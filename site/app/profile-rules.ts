@@ -113,11 +113,11 @@ function blockProblem(block: Block, uploads: Set<string>): string | null {
         ? null
         : `Gallery: up to ${LIMITS.gallery} uploaded images with short captions.`;
     case 'text':
-      return text(block.title, LIMITS.title, false) && text(block.body, LIMITS.text)
+      return text(block.title, LIMITS.title, false) && text(block.body, LIMITS.text, false)
         ? null
         : `Text: a title up to ${LIMITS.title} characters and a body up to ${LIMITS.text}.`;
     case 'quote':
-      return text(block.text, LIMITS.quote) && text(block.source, 80, false)
+      return text(block.text, LIMITS.quote, false) && text(block.source, 80, false)
         ? null
         : `Quote: up to ${LIMITS.quote} characters and an optional source.`;
     case 'embed': {
@@ -207,9 +207,9 @@ export function newBlock(type: BlockType, id: string): Block {
     case 'gallery':
       return { id, type, images: [] };
     case 'text':
-      return { id, type, title: '', body: 'Write something.' };
+      return { id, type, title: '', body: '' };
     case 'quote':
-      return { id, type, text: 'A line worth keeping.', source: '' };
+      return { id, type, text: '', source: '' };
     case 'embed':
       return { id, type, url: 'https://www.youtube.com/', title: 'A video' };
     default:

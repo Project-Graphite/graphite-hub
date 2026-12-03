@@ -173,13 +173,15 @@ function body(block: Block, context: Context): ReactNode {
         )
       );
     case 'text':
-      return <p className="prose-block">{block.body}</p>;
+      return block.body && <p className="prose-block">{block.body}</p>;
     case 'quote':
       return (
-        <blockquote className="quote">
-          <p>{block.text}</p>
-          {block.source && <cite>{block.source}</cite>}
-        </blockquote>
+        block.text && (
+          <blockquote className="quote">
+            <p>{block.text}</p>
+            {block.source && <cite>{block.source}</cite>}
+          </blockquote>
+        )
       );
     case 'embed':
       return (
