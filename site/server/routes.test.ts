@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import { request as sendRequest } from 'node:http';
 import { after, describe, it } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import sharp from 'sharp';
@@ -596,6 +597,64 @@ describe('request bodies', () => {
       assert.equal((await hub.post(path, body, { as: omar })).status, 200, path);
     }
     assert.equal(hub.count('uploads'), 2);
+  });
+
+  const oversized = `intent=leave&visibility=public&body=Hello&padding=${'x'.repeat(2_000_000)}`;
+
+  it('answers a 2 MB form with a declared length with 413, and the action writes nothing', async () => {
+    const { hub } = await setup();
+    const response = await hub.request('/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: oversized,
+    });
+    assert.equal(response.status, 413);
+    assert.equal(hub.count('messages'), 0);
+    assert.equal(hub.count('errors'), 0);
+  });
+
+  it('answers a 2 MB form sent in chunks with no length with 413, and the action writes nothing', async () => {
+    const { hub } = await setup();
+    const answered = await new Promise<{ status?: number; body: string }>((resolve, reject) => {
+      const outgoing = sendRequest(new URL('/messages', hub.url), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Origin: ORIGIN,
+          'X-Forwarded-Host': new URL(ORIGIN).host,
+        },
+      });
+      outgoing.on('response', (response) => {
+        let body = '';
+        response.setEncoding('utf8');
+        response.on('data', (chunk: string) => (body += chunk));
+        response.on('end', () => resolve({ status: response.statusCode, body }));
+      });
+      outgoing.on('error', reject);
+      for (let at = 0; at < oversized.length; at += 65_536) {
+        outgoing.write(oversized.slice(at, at + 65_536));
+      }
+      outgoing.end();
+    });
+    assert.deepEqual(answered, { status: 413, body: 'That is too large.' });
+    assert.equal(hub.count('messages'), 0);
+    assert.equal(hub.count('errors'), 0);
+  });
+
+  it('answers an image over the upload limit with 413 and stores nothing', async () => {
+    const { hub, omar } = await setup();
+    const body = new FormData();
+    body.set('csrf', omar.csrf);
+    body.set('target', JSON.stringify(OMAR_PROFILE));
+    body.set('kind', 'avatar');
+    body.set(
+      'file',
+      new Blob([new Uint8Array(UPLOAD_LIMIT + 131_072)], { type: 'image/png' }),
+      'large.png',
+    );
+    assert.equal((await hub.post('/edit/upload', body, { as: omar })).status, 413);
+    assert.equal(hub.count('uploads'), 0);
+    assert.equal(hub.count('errors'), 0);
   });
 });
 
