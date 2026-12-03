@@ -65,9 +65,11 @@ async function openHub(build: () => Promise<ServerBuild>, assets: ViteDevServer[
   };
   const sessions = createSessions(redis, config.sessionSecret);
   const auth = createAuth(sessions, redis);
-  const presence = createPresence(redis, bus);
   const settings = createSettings(db, bus);
   const snapshot = createSnapshot(db, bus, settings);
+  const presence = createPresence(redis, bus, (handle) =>
+    snapshot.get().members.some((member) => member.handle === handle && member.listed),
+  );
   const jobs = createJobs(db, {}, capture);
   const subscribers = createSubscribers(db, jobs, bus, {
     secret: config.sessionSecret,
@@ -180,7 +182,7 @@ async function openHub(build: () => Promise<ServerBuild>, assets: ViteDevServer[
   async function close() {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
-    collab.destroy();
+    await collab.destroy();
     jobs.stop();
     const keys = await redis.keys(`${prefix}*`);
     if (keys.length > 0) {
