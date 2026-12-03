@@ -67,7 +67,6 @@
   border-radius: var(--radius-card);
   background: var(--color-surface);
   overflow: hidden;
-  transition: border-color 0.2s;
 }
 .entry:hover {
   border-color: var(--color-line);
@@ -299,7 +298,6 @@
   border-radius: var(--radius-card);
   background: var(--color-surface);
   overflow: hidden;
-  transition: border-color 0.2s;
 }
 .member:hover {
   border-color: var(--color-line);
