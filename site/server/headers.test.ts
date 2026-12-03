@@ -115,6 +115,38 @@ describe('request bodies', () => {
     });
     assert.equal((await send('/blog/upload', 6 * 1_048_576)).status, 413);
   });
+
+  it('keeps reading a refused body, and drops the connection if it is still arriving after a deadline', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const request = Object.assign(new PassThrough(), {
+      method: 'POST',
+      path: '/messages',
+      headers: {},
+    });
+    const response = {
+      headersSent: false,
+      status: () => response,
+      type: () => response,
+      send() {
+        response.headersSent = true;
+        return response;
+      },
+    };
+    bodyLimit(request as never, response as never, () => {});
+    const read = new Response(createReadableStreamFromReadable(request))
+      .arrayBuffer()
+      .catch((error: unknown) => error);
+    request.write(Buffer.alloc(1_048_577));
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(httpStatus(await read), 413);
+    assert.ok(response.headersSent);
+    request.write(Buffer.alloc(65_536));
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(request.destroyed, false);
+    assert.equal(request.readableFlowing, true);
+    t.mock.timers.tick(60_000);
+    assert.equal(request.destroyed, true);
+  });
 });
 
 describe('response headers', () => {

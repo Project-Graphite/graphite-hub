@@ -14,6 +14,7 @@ import { createBus } from './bus.ts';
 import { createCollab } from './collab.ts';
 import { config } from './config.ts';
 import { createEdit } from './edit.ts';
+import { createErrors } from './errors.ts';
 import { createJobs } from './jobs.ts';
 import { createLive } from './live.ts';
 import { createMessages } from './messages.ts';
@@ -59,10 +60,7 @@ async function openHub(build: () => Promise<ServerBuild>, assets: ViteDevServer[
   const redis = new Redis(config.redisUrl, { keyPrefix: prefix, maxRetriesPerRequest: 2 });
   const uploadsDirectory = mkdtempSync(path.join(tmpdir(), 'hub-site-'));
   const bus = createBus(db, redis);
-  const errors: unknown[] = [];
-  const capture = (error: unknown) => {
-    errors.push(error);
-  };
+  const capture = createErrors(db, bus, async () => true);
   const sessions = createSessions(redis, config.sessionSecret);
   const settings = createSettings(db, bus);
   const snapshot = createSnapshot(db, bus);
@@ -198,6 +196,7 @@ async function openHub(build: () => Promise<ServerBuild>, assets: ViteDevServer[
   }
 
   return {
+    url,
     db,
     bus,
     sessions,
@@ -205,7 +204,6 @@ async function openHub(build: () => Promise<ServerBuild>, assets: ViteDevServer[
     profiles,
     subscribers,
     messages,
-    errors,
     member,
     projects: (entries: RegistryEntry[]) => applyEntries(db, entries, '2026-01-01T00:00:00.000Z'),
     signIn,

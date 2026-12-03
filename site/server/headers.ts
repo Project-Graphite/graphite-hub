@@ -1,5 +1,8 @@
+import { finished } from 'node:stream';
 import type { NextFunction, Request, Response } from 'express';
 import { UPLOAD_BODY_LIMIT } from '../app/profile.ts';
+
+const DISCARD_MS = 10_000;
 
 export function contentSecurityPolicy(nonce: string) {
   return Object.entries({
@@ -58,8 +61,14 @@ export function bodyLimit(request: Request, response: Response, next: NextFuncti
   request.on('data', (chunk: Buffer) => {
     received += chunk.length;
     if (received > limit && !response.headersSent) {
-      response.status(413).set('Connection', 'close').type('text').send('That is too large.');
-      request.destroy(Object.assign(new Error('Request body over the limit'), { status: 413 }));
+      request.emit(
+        'error',
+        Object.assign(new Error('Request body over the limit'), { status: 413 }),
+      );
+      response.status(413).type('text').send('That is too large.');
+      request.resume();
+      const deadline = setTimeout(() => request.destroy(), DISCARD_MS);
+      finished(request, () => clearTimeout(deadline));
     }
   });
   next();

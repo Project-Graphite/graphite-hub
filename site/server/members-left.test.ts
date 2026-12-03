@@ -51,7 +51,7 @@ async function membershipChanged(hub: Hub, delivery: string) {
       .prepare('SELECT processed_at FROM webhook_deliveries WHERE delivery_id = ?')
       .get(delivery)?.processed_at;
   while (!processed()) {
-    assert.deepEqual(hub.errors, []);
+    assert.equal(hub.count('errors'), 0);
     await delay(10);
   }
 }
