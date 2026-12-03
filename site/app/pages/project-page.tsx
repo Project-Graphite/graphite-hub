@@ -20,6 +20,7 @@ import { day, plural, shortTag } from '../format';
 import { useHub, useRoot } from '../hub';
 import { useView, useViews } from '../live';
 import { changelogPath } from '../model';
+import { STUDY } from '../presentation';
 import { uploadUrl } from '../profile';
 import { publicSettings, RAIL_RELEASES, TIMELINE_DAYS } from '../site';
 import type { Deploy, Project } from '../types';
@@ -94,8 +95,6 @@ function drafted(project: Project, fields: Partial<ProjectFields>): Project {
     }),
   };
 }
-
-const STUDY = ['problem', 'approach', 'outcome'] as const;
 
 export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof loadProject> }) {
   const hub = useHub();

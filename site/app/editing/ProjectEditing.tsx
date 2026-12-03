@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import Status from '../components/Status';
-import { PROJECT_LIMITS, STATUSES } from '../presentation';
+import { PROJECT_LIMITS, STATUSES, STUDY } from '../presentation';
 import { ACCENTS } from '../settings';
 import type { Member, Project, ProjectShowcase } from '../types';
 import { Chips } from './Chips';
@@ -229,7 +229,7 @@ export function projectParts(
     ),
     study: showcase
       ? Object.fromEntries(
-          (['problem', 'approach', 'outcome'] as const).map((part) => [
+          STUDY.map((part) => [
             part,
             <EditableText
               key={part}
