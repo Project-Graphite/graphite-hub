@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { defaults, fill, problem, publicSettings, SETTINGS } from '../app/settings.ts';
 import { createSettings, SettingRefused } from './settings.ts';
@@ -106,6 +107,42 @@ describe('settings', () => {
 
     await assert.rejects(settings.set('home.featured.count', 5, 'amrmscll'), SettingRefused);
     assert.deepEqual(settings.get(), defaults());
+  });
+});
+
+describe('migration 010', () => {
+  it('removes the retired values and their history and keeps every other row', () => {
+    const db = memoryDatabase();
+    const store = db.prepare(
+      "INSERT INTO site_settings (key, value, updated_by, updated_at) VALUES (?, ?, 'amrmscll', '2026-11-01T00:00:00.000Z')",
+    );
+    const version = db.prepare(
+      "INSERT INTO versions (kind, key, blob, by, at) VALUES (?, ?, ?, 'amrmscll', '2026-11-01T00:00:00.000Z')",
+    );
+    for (const key of [...RETIRED, 'site.nav', 'home.rail']) {
+      store.run(key, '1');
+      version.run('settings', key, '1');
+    }
+    version.run('profile', 'site.motion', '{}');
+
+    db.exec(
+      readFileSync(new URL('./migrations/010-retired-settings.sql', import.meta.url), 'utf8'),
+    );
+
+    assert.deepEqual(
+      db
+        .prepare('SELECT key FROM site_settings ORDER BY key')
+        .all()
+        .map((row) => row.key),
+      ['home.rail', 'site.nav'],
+    );
+    assert.deepEqual(
+      db
+        .prepare('SELECT kind, key FROM versions ORDER BY kind, key')
+        .all()
+        .map((row) => `${row.kind as string} ${row.key as string}`),
+      ['profile site.motion', 'settings home.rail', 'settings site.nav'],
+    );
   });
 });
 
