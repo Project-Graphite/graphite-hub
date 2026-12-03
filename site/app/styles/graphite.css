@@ -319,7 +319,7 @@
 .frame-footer {
   margin-top: 6rem;
   border-top: 1px solid var(--color-line-soft);
-  padding-block: 1.75rem 3.5rem;
+  padding-block: 1.75rem;
   font-family: var(--font-mono);
   font-size: 0.82rem;
   color: var(--color-faint);
