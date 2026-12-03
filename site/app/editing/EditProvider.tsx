@@ -85,6 +85,7 @@ export function useEditToggle() {
 
 function EditKey() {
   const { allowed, toggle } = useEditToggle();
+  const { pathname } = useLocation();
   useEffect(() => {
     if (!allowed) {
       return;
@@ -92,6 +93,7 @@ function EditKey() {
     const onKey = (event: KeyboardEvent) => {
       if (
         event.key === 'e' &&
+        location.pathname === pathname &&
         !event.metaKey &&
         !event.ctrlKey &&
         !event.altKey &&
@@ -105,7 +107,7 @@ function EditKey() {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [allowed, toggle]);
+  }, [allowed, toggle, pathname]);
   return null;
 }
 
