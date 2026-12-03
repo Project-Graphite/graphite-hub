@@ -47,7 +47,7 @@ export function EditBar({
   }, []);
 
   return (
-    <div className="edit-bar" role="toolbar" aria-label="Editing">
+    <div className="edit-bar" role="region" aria-label="Editing">
       <span className="edit-state" data-state={status.state} role="status">
         <i />
         {status.state === 'idle' && 'editing'}
