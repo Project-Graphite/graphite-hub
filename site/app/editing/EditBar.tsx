@@ -5,7 +5,7 @@ import { useRoot } from '../hub';
 import { typing, useEditToggle } from './EditProvider';
 import { History } from './History';
 import { PageMenu } from './PageMenu';
-import { open, step, useSaveStatus, useUndo, visit } from './useSave';
+import { clear, open, step, useSaveStatus, useUndo, visit } from './useSave';
 
 function onKey(event: KeyboardEvent) {
   const key = event.key.toLowerCase();
@@ -16,7 +16,13 @@ function onKey(event: KeyboardEvent) {
   step(key === 'y' || event.shiftKey ? 'redo' : 'undo');
 }
 
-export function EditBar({ menu }: { menu: (panel: HTMLElement | null) => void }) {
+export function EditBar({
+  menu,
+  editing,
+}: {
+  menu: (panel: HTMLElement | null) => void;
+  editing: boolean;
+}) {
   const status = useSaveStatus();
   const { last, next } = useUndo();
   const { allowed, toggle } = useEditToggle();
@@ -32,6 +38,7 @@ export function EditBar({ menu }: { menu: (panel: HTMLElement | null) => void })
         navigate(path, { replace: true, preventScrollReset: true, defaultShouldRevalidate: true }),
     });
   }, [csrf, revalidate, navigate]);
+  useEffect(clear, []);
   useEffect(() => visit(pathname), [pathname]);
   useEffect(() => {
     addEventListener('keydown', onKey);
@@ -75,8 +82,14 @@ export function EditBar({ menu }: { menu: (panel: HTMLElement | null) => void })
         </button>
         <History />
         <PageMenu slot={menu} />
-        {allowed && (
-          <button type="button" className="edit-done" title="Leave editing (E)" onClick={toggle}>
+        {editing ? (
+          allowed && (
+            <button type="button" className="edit-done" title="Leave editing (E)" onClick={toggle}>
+              done
+            </button>
+          )
+        ) : (
+          <button type="button" className="edit-done" title="Close the bar" onClick={clear}>
             done
           </button>
         )}

@@ -26,6 +26,14 @@ export interface PendingEdit {
 
 export const pendingEdits = createStore<PendingEdit[]>([]);
 
+export type SaveStatus =
+  | { state: 'idle' }
+  | { state: 'saving' }
+  | { state: 'saved'; label: string; origin: 'edit' | 'undo' | 'redo' }
+  | { state: 'refused'; reason: string };
+
+export const saveStatus = createStore<SaveStatus>({ state: 'idle' });
+
 const EditContext = createContext<{
   allowed: boolean;
   pinned: boolean;
@@ -111,6 +119,7 @@ export function EditProvider({ children }: { children: ReactNode }) {
   const wanted = allowed && (pinned || params.has('edit'));
   const [kit, setKit] = useState<Kit | null>(null);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const { state } = useStore(saveStatus);
   useEffect(() => {
     if (wanted && !kit) {
       void import('./kit').then(setKit);
@@ -124,7 +133,9 @@ export function EditProvider({ children }: { children: ReactNode }) {
     <EditContext value={value}>
       {children}
       <EditKey />
-      {wanted && kit && <kit.EditBar menu={setMenu} />}
+      {kit && (wanted || state === 'saving' || state === 'refused') && (
+        <kit.EditBar menu={setMenu} editing={wanted} />
+      )}
     </EditContext>
   );
 }

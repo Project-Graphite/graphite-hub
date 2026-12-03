@@ -2,13 +2,13 @@ import { createStore, useStore } from '../live';
 import { problem, SETTINGS, type SettingKey, type Values } from '../settings';
 import type { UploadKind } from '../profile';
 import type { EditPatch, EditResult, EditTarget } from './contract';
-import { pendingEdits, useSetting } from './EditProvider';
+import { pendingEdits, saveStatus as status, useSetting, type SaveStatus } from './EditProvider';
 
 export type Change =
   | { label: string; patch: EditPatch; inverse: EditPatch; moves?: [string, string] }
   | { label: string; target: EditTarget; restore: number; previous: number };
 
-type Origin = 'edit' | 'undo' | 'redo';
+type Origin = Extract<SaveStatus, { state: 'saved' }>['origin'];
 
 interface Queued {
   id: number;
@@ -23,13 +23,6 @@ export interface Session {
   navigate: (path: string) => Promise<void> | void;
 }
 
-export type SaveStatus =
-  | { state: 'idle' }
-  | { state: 'saving' }
-  | { state: 'saved'; label: string; origin: Origin }
-  | { state: 'refused'; reason: string };
-
-const status = createStore<SaveStatus>({ state: 'idle' });
 const stacks = createStore<{ undo: Change[]; redo: Change[] }>({ undo: [], redo: [] });
 const queue: Queued[] = [];
 let sending = 0;
@@ -60,6 +53,14 @@ function idle() {
 function settle() {
   if (idle()) {
     status.set(refusal === null ? settled : { state: 'refused', reason: refusal });
+  }
+}
+
+export function clear() {
+  if (idle()) {
+    refusal = null;
+    settled = { state: 'idle' };
+    status.set(settled);
   }
 }
 
