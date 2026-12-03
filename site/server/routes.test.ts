@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { after, describe, it } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import sharp from 'sharp';
+import { UPLOAD_LIMIT } from '../app/profile.ts';
 import { sign } from './internal.ts';
 import { ORIGIN, project, SECRETS, testSite, type Hub } from './testing-site.ts';
 
@@ -566,5 +568,141 @@ describe('internal routes', () => {
     assert.equal((await deliver(SECRETS.webhook)).status, 202);
     assert.equal((await deliver(SECRETS.webhook)).status, 200);
     assert.equal(hub.count('webhook_deliveries'), 1);
+  });
+});
+
+describe('request bodies', () => {
+  it('takes an image at the upload limit on both upload routes', async () => {
+    const { hub, omar } = await setup();
+    const noise = await sharp({
+      create: {
+        width: 1200,
+        height: 1200,
+        channels: 3,
+        background: '#000000',
+        noise: { type: 'gaussian', mean: 128, sigma: 40 },
+      },
+    })
+      .png()
+      .toBuffer();
+    const image = new Uint8Array(UPLOAD_LIMIT);
+    image.set(noise);
+    for (const path of ['/blog/upload', '/edit/upload']) {
+      const body = new FormData();
+      body.set('csrf', omar.csrf);
+      body.set('target', JSON.stringify(OMAR_PROFILE));
+      body.set('kind', 'avatar');
+      body.set('file', new Blob([image], { type: 'image/png' }), 'large.png');
+      assert.equal((await hub.post(path, body, { as: omar })).status, 200, path);
+    }
+    assert.equal(hub.count('uploads'), 2);
+  });
+});
+
+describe('unlisted members', () => {
+  async function unlisted() {
+    const signedIn = await setup();
+    signedIn.hub.member('ghost', 'Ghost');
+    await signedIn.hub.profiles.save('ghost', { fields: { listed: false } }, 'Ghost');
+    return { ...signedIn, ghost: await signedIn.hub.signIn('Ghost') };
+  }
+
+  it('opens an unlisted member’s page to signed-in members and never names them to a guest', async () => {
+    const { hub, omar } = await unlisted();
+    assert.equal((await hub.request('/members/ghost', { as: omar })).status, 200);
+    assert.equal((await hub.request('/members/ghost')).status, 404);
+    for (const path of ['/', '/members']) {
+      assert.doesNotMatch(await (await hub.request(path)).text(), /ghost/i, path);
+    }
+  });
+
+  it('gives each live stream its audience: public events to guests, drafts and messages to members, everything to the owner', async () => {
+    const { hub, owner, omar, ghost } = await unlisted();
+    const listen = async (as?: { cookie: string }) => {
+      const stop = new AbortController();
+      const response = await hub.request(
+        '/live?topics=presence,messages,posts,errors,subscribers,console,sessions',
+        { as, origin: null, signal: stop.signal },
+      );
+      const stream = { text: '', stop: () => stop.abort(), read: Promise.resolve() };
+      stream.read = response
+        .body!.pipeThrough(new TextDecoderStream())
+        .pipeTo(new WritableStream({ write: (chunk) => void (stream.text += chunk) }))
+        .catch((error: unknown) => assert.equal((error as Error).name, 'AbortError'));
+      return stream;
+    };
+    const topics = (text: string) => [
+      ...new Set(
+        text
+          .split('\n')
+          .filter((line) => line.startsWith('data: '))
+          .map((line) => (JSON.parse(line.slice(6)) as { topic: string }).topic)
+          .filter((topic) => topic !== 'presence'),
+      ),
+    ];
+    const streams = {
+      guest: await listen(),
+      member: await listen(omar),
+      owner: await listen(owner),
+      ghost: await listen(ghost),
+    };
+    await delay(300);
+    await hub.messages.leave({
+      name: '',
+      body: 'Only for you',
+      public: false,
+      trap: '',
+      address: '203.0.113.7',
+    });
+    await hub.posts.create('omar-mohamed24', 'omar-mohamed24', 'blank');
+    await hub.subscribers.subscribe({
+      email: 'reader@example.com',
+      scope: 'all',
+      cadence: 'each',
+      trap: '',
+      address: '203.0.113.7',
+    });
+    for (const [topic, kind, key] of [
+      ['errors', 'error', undefined],
+      ['console', 'lifecycle', undefined],
+      ['sessions', 'revoked', 'nier0o'],
+    ]) {
+      await hub.bus.publish({
+        topic: topic!,
+        kind: kind!,
+        key,
+        public: false,
+        summary: kind!,
+        detail: {},
+        at: new Date().toISOString(),
+      });
+    }
+    await delay(300);
+    assert.deepEqual(topics(streams.guest.text), []);
+    assert.deepEqual(topics(streams.member.text).sort(), ['messages', 'posts']);
+    assert.deepEqual(topics(streams.owner.text).sort(), [
+      'console',
+      'errors',
+      'messages',
+      'posts',
+      'sessions',
+      'subscribers',
+    ]);
+    assert.match(streams.member.text, /"ghost"/);
+    assert.doesNotMatch(streams.guest.text, /ghost/i);
+    await hub.messages.leave({
+      name: '',
+      body: 'Hello',
+      public: true,
+      trap: '',
+      address: '203.0.113.7',
+    });
+    await delay(300);
+    assert.deepEqual(topics(streams.guest.text), ['messages']);
+    assert.doesNotMatch(streams.guest.text, /ghost/i);
+    for (const stream of Object.values(streams)) {
+      stream.stop();
+      await stream.read;
+    }
   });
 });
