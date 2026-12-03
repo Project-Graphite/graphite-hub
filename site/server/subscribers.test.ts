@@ -365,6 +365,35 @@ describe('previews', () => {
     assert.match(post.body, /data-values="\{&quot;site&quot;:&quot;Project Graphite&quot;/);
   });
 
+  it('escapes a hostile post title, member name and template in the preview and the email', async () => {
+    const hostile = '<img src=x onerror=1>"&';
+    const member = directory.members[0];
+    const named = member.name;
+    member.name = `Amr ${hostile}`;
+    try {
+      const { subscribers, subscribe, delivered, linkOf, posts, now, settings } = setup();
+      settings['email.post.body'] = `{{author}} wrote {{title}} ${hostile}`;
+      await subscribe('reader@example.com');
+      await subscribers.sends.drain(now());
+      const [, id, signature] = linkOf(delivered[0], 'confirm');
+      await subscribers.confirm(subscribers.verify('confirm', id, signature)!.id);
+      await publishPost(posts, `Hello ${hostile}`);
+      await subscribers.sends.drain(now());
+      assert.equal(delivered.length, 2);
+      for (const html of [delivered[1].html, subscribers.preview('post').body]) {
+        assert.doesNotMatch(html, /<img src=x/);
+        assert.match(html, /Hello &lt;img src=x onerror=1&gt;&quot;&amp;/);
+        assert.match(html, /Amr &lt;img src=x onerror=1&gt;&quot;&amp;/);
+      }
+      assert.match(
+        delivered[1].html,
+        /wrote Hello &lt;img src=x onerror=1&gt;&quot;&amp; &lt;img src=x onerror=1&gt;&quot;&amp;/,
+      );
+    } finally {
+      member.name = named;
+    }
+  });
+
   it('lets each template use exactly the variables its email supplies', () => {
     const { subscribers } = setup();
     const allowed = (key: string) => [...SETTINGS[key as KeyOfKind<'text'>].variables].sort();
