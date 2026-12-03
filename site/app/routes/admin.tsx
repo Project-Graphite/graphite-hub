@@ -67,7 +67,13 @@ export async function action({ context, request }: Route.ActionArgs) {
       try {
         await hub.subscribers.sendTest(kind as 'confirm' | 'post' | 'digest', to);
       } catch (error) {
-        hub.capture(error, { route: '/admin test-email', requestId: hub.requestId });
+        const { code, responseCode } = error as { code?: unknown; responseCode?: unknown };
+        hub.capture(
+          new Error(
+            `The test email was not delivered: ${String(code ?? 'no error code')}, SMTP ${String(responseCode ?? 'no response')}`,
+          ),
+          { route: '/admin test-email', requestId: hub.requestId },
+        );
         return data(
           {
             error: `The test was not delivered: ${error instanceof Error ? error.message : String(error)}`,
