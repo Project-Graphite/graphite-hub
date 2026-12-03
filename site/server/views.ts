@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Bus } from './bus.ts';
 import type { Database } from './db.ts';
+import { PUBLIC_POST } from './posts.ts';
 import type { Redis } from './redis.ts';
 
 export type ViewKind = 'post' | 'project';
@@ -100,7 +101,7 @@ export function createViews(
           topic: kind === 'post' ? 'posts' : 'projects',
           key,
           kind: 'milestone',
-          public: true,
+          public: kind === 'project' || Boolean(db.prepare(`${PUBLIC_POST} AND p.id = ?`).get(key)),
           summary: `${title} passed ${total} views`,
           detail: { [kind]: key, views: total },
           at: new Date(now()).toISOString(),

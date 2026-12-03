@@ -13,14 +13,15 @@ import type { Model } from '../app/model.ts';
 import type { Bus } from './bus.ts';
 import { toPublicEvent } from './console/public.ts';
 import { json, type Database } from './db.ts';
+import { PUBLIC_POST } from './posts.ts';
 import { CLOSED_THROUGH, dayAfter, percentile, weightedP95 } from './uptime.ts';
 
 const DAY_MS = 86_400_000;
 const CHANGES = new Set(['ping', 'uptime', 'deploys', 'projects']);
 const FOLD_MARGIN = 3;
-const SHOWN = `public = 1 AND (kind <> 'post' OR EXISTS (
-  SELECT 1 FROM posts p JOIN members m ON m.handle = p.author LEFT JOIN profiles pr ON pr.handle = p.author
-   WHERE p.id = activity.ref AND p.status = 'published' AND m.left_at IS NULL AND coalesce(pr.listed, 1) = 1))`;
+const SHOWN = `public = 1 AND (
+  NOT (kind = 'post' OR (kind = 'milestone' AND json_extract(detail, '$.post') IS NOT NULL))
+  OR EXISTS (${PUBLIC_POST} AND p.id = activity.ref))`;
 
 export function weekOf(rows: { day: string; ok: number }[], today: string): Day[] {
   const days = new Map<string, Day>();
