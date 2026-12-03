@@ -13,6 +13,10 @@ export function validEmail(value: string) {
   return value.length <= EMAIL_LIMIT && EMAIL.test(value);
 }
 
+export function withoutLinkToken(path: string) {
+  return path.replace(/^(\/subscribe\/[^/]+)\/.*$/, '$1');
+}
+
 export function isCadence(value: unknown): value is Cadence {
   return CADENCES.includes(value as Cadence);
 }

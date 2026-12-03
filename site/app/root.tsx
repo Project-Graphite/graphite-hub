@@ -33,7 +33,7 @@ export function loader({ context }: Route.LoaderArgs) {
     settings: publicSettings(settings),
     viewer,
     csrf,
-    presence: presence.current(),
+    presence: presence.current(Boolean(viewer)),
     views: views.totals(),
   };
 }
@@ -63,7 +63,10 @@ export function meta({ loaderData, location, error }: Route.MetaArgs) {
         loaderData.settings['home.hero.headline'],
         loaderData.settings['site.accents'],
       );
-  const image = card && { path: sharePath(path, card), alt: `${card.title}. ${card.subtitle}` };
+  const image = card && {
+    path: sharePath(path, card),
+    alt: `${card.title.replace(/[.\s]+$/, '')}. ${card.subtitle}`,
+  };
   const data = structuredData(model, page, image && absolute(image.path));
   return [...metaTags(page, image), ...(data ? [{ 'script:ld+json': data }] : [])];
 }

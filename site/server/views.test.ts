@@ -84,6 +84,46 @@ describe('views', () => {
     );
   });
 
+  it('keeps the milestone of a post that is not public off the public console and stream', async () => {
+    const db = memoryDatabase();
+    db.prepare(
+      `INSERT INTO members (handle, login, name, avatar_url, role, joined_at, synced_at) VALUES
+       ('omar', 'Omar', 'Omar', '', 'member', '2026-11-01', '2026-11-01'),
+       ('ghost', 'Ghost', 'Ghost', '', 'member', '2026-11-01', '2026-11-01')`,
+    ).run();
+    db.prepare(
+      "INSERT INTO profiles (handle, updated_at, listed) VALUES ('ghost', '2026-11-01', 0)",
+    ).run();
+    db.prepare(
+      `INSERT INTO posts (id, author, slug, title, status, published_at, created_at, updated_at, updated_by) VALUES
+       ('shown', 'omar', 'notes', 'Notes', 'published', '2026-11-02', '2026-11-02', '2026-11-02', 'omar'),
+       ('hidden', 'ghost', 'unseen', 'Unseen', 'published', '2026-11-02', '2026-11-02', '2026-11-02', 'ghost')`,
+    ).run();
+    const { bus, recorded } = recordingBus();
+    const views = createViews(db, fakeRedis(), bus, {
+      exists: () => true,
+      title: (_, key) => `“${key}”`,
+      allow: async () => true,
+    });
+    for (const key of ['shown', 'hidden']) {
+      for (let visitor = 1; visitor <= 10; visitor += 1) {
+        await views.count({
+          kind: 'post',
+          key,
+          address: `203.0.113.${visitor}`,
+          userAgent: CHROME,
+        });
+      }
+    }
+    assert.deepEqual(
+      recorded.map((event) => [event.kind, event.summary, event.public]),
+      [
+        ['milestone', '“shown” passed 10 views', true],
+        ['milestone', '“hidden” passed 10 views', false],
+      ],
+    );
+  });
+
   it('stores hashes only: no address, agent or visitor id in Redis', async () => {
     const { view, redis } = setup();
     await view();

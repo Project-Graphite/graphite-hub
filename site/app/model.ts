@@ -39,8 +39,17 @@ export function releaseTitle(release: Release, projectName: string) {
   return echo === release.version ? null : title;
 }
 
+export const NO_NOTES = 'No user-facing changes.';
+
+export function hasNotes(release: Release) {
+  return release.summary !== NO_NOTES;
+}
+
 export function releaseLine(release: Release, projectName: string) {
-  return releaseTitle(release, projectName) ?? release.summary ?? release.firstChange;
+  return (
+    releaseTitle(release, projectName) ??
+    (hasNotes(release) ? (release.summary ?? release.firstChange) : null)
+  );
 }
 
 export function publicDirectory(directory: Directory): Directory {

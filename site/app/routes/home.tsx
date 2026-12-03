@@ -15,7 +15,7 @@ import { AccentCard, Window } from '../components/kit/projects';
 import { Page } from '../components/Shell';
 import { hubContext } from '../context';
 import { modelFrom, useHub, useRoot } from '../hub';
-import { Field, Mark } from '../motion/canvases';
+import { Mark } from '../motion/canvases';
 import { visible } from '../settings';
 import { topicsFor } from '../topics';
 
@@ -74,7 +74,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const sections: Record<string, ReactNode> = {
     hero: (
       <section className="hero">
-        <Field />
         <div>
           <Editable as="p" className="mono-sm mb-4 text-faint" setting="home.hero.eyebrow" />
           <h1>

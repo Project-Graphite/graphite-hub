@@ -228,13 +228,28 @@ export function ProjectPage({ data: loaderData }: { data: ReturnType<typeof load
               {deploys.map((deploy) => (
                 <li key={deploy.at}>
                   <span className="tag">sha-{shortTag(deploy.tag)}</span>
-                  <Status status={deploy.ok ? 'live' : 'archived'} />
+                  {deploy === deploys.find(({ ok }) => ok) ? (
+                    <Status status="live" />
+                  ) : (
+                    <span className="text-[0.8rem] text-muted">
+                      {deploy.ok ? 'deployed' : 'failed'}
+                    </span>
+                  )}
                   <span className="when">{day(deploy.at)}</span>
                   <span className="meta">
                     {Math.round(deploy.durationMs / 1000)} s
-                    {deploy.healthStatus ? ` · health ${deploy.healthStatus}` : ''}
+                    {deploy.healthStatus && (
+                      <span title={`health ${deploy.healthStatus}`}>
+                        {deploy.healthStatus < 500 ? ' · healthy' : ' · unhealthy'}
+                      </span>
+                    )}
+                    {deploy.count > 1 && (
+                      <>
+                        {' '}
+                        <span className="tag">×{deploy.count}</span>
+                      </>
+                    )}
                   </span>
-                  {deploy.count > 1 && <span className="tag">×{deploy.count}</span>}
                 </li>
               ))}
             </ol>

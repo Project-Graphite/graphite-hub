@@ -119,6 +119,28 @@ describe('posts', () => {
     assert.deepEqual([...posts.bodies([])], []);
   });
 
+  it('keeps the published line of an unlisted author off the public console', async () => {
+    const { db, posts, recorded } = setup();
+    db.prepare(
+      "INSERT INTO profiles (handle, listed, blocks, updated_at) VALUES ('omar', 0, '[]', '2026-01-01')",
+    ).run();
+    const id = await posts.create('omar', 'omar', null);
+    await posts.save(id, { ...fields, editors: [] }, 'omar', manages);
+    await posts.publish(id, 'omar');
+    assert.equal(recorded[0].kind, 'post');
+    assert.equal(recorded[0].public, false);
+  });
+
+  it('keeps the published line of a departed author off the public console', async () => {
+    const { db, posts, recorded } = setup();
+    const id = await posts.create('omar', 'omar', null);
+    await posts.save(id, { ...fields, editors: [] }, 'omar', manages);
+    db.prepare("UPDATE members SET left_at = '2026-02-01' WHERE handle = 'omar'").run();
+    await posts.publish(id, 'amrmscll');
+    assert.equal(recorded[0].kind, 'post');
+    assert.equal(recorded[0].public, false);
+  });
+
   it('leaves a scheduled post untouched while the bus is down, so the job publishes it later', async () => {
     const { db, posts, link, announced, recorded } = setup();
     const id = await posts.create('amrmscll', 'amrmscll', null);
@@ -141,6 +163,51 @@ describe('posts', () => {
     assert.deepEqual(announced, [id]);
     assert.equal(recorded.filter((event) => event.kind === 'post').length, 1);
     fresh.stop();
+  });
+
+  it('gives a scheduled post whose job gave up a new job, and publishes it once', async () => {
+    const { db, jobs, posts, link, announced, recorded } = setup();
+    const id = await posts.create('amrmscll', 'amrmscll', null);
+    await posts.save(id, fields, 'amrmscll', manages);
+    await posts.schedule(id, new Date(Date.now() + 60_000).toISOString(), 'amrmscll');
+    link.down = true;
+    const fresh = createJobs(db, { publish: (ref) => posts.publishDue(ref) }, () => {});
+    let at = Date.now() + 61_000;
+    for (let attempt = 1; attempt <= 8; attempt += 1) {
+      await fresh.runDue(at);
+      at += 61 * 60_000;
+    }
+    assert.equal(fresh.pending('publish', id), false);
+    assert.equal(posts.read(id)?.status, 'scheduled');
+    posts.rearmScheduled();
+    assert.equal(fresh.pending('publish', id), true);
+    link.down = false;
+    assert.deepEqual(await fresh.runDue(at), [`publish:${id}`]);
+    posts.rearmScheduled();
+    assert.equal(fresh.pending('publish', id), false);
+    assert.deepEqual(await fresh.runDue(at + 61 * 60_000), []);
+    assert.equal(posts.read(id)?.status, 'published');
+    assert.deepEqual(announced, [id]);
+    assert.equal(recorded.filter((event) => event.kind === 'post').length, 1);
+    jobs.stop();
+    fresh.stop();
+  });
+
+  it('gives a scheduled post with an open job no second one', async () => {
+    const { db, jobs, posts } = setup();
+    const id = await posts.create('amrmscll', 'amrmscll', null);
+    await posts.save(id, fields, 'amrmscll', manages);
+    await posts.schedule(id, new Date(Date.now() + 60_000).toISOString(), 'amrmscll');
+    const open = () =>
+      db
+        .prepare("SELECT id FROM jobs WHERE kind = 'publish' AND ref = ? AND done_at IS NULL")
+        .all(id)
+        .map((row) => row.id);
+    const before = open();
+    posts.rearmScheduled();
+    assert.equal(before.length, 1);
+    assert.deepEqual(open(), before);
+    jobs.stop();
   });
 
   it('schedules through the jobs table and publishes when due', async () => {

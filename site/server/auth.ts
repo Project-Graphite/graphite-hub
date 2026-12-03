@@ -16,9 +16,14 @@ export function cookies(request: IncomingMessage) {
   return Object.fromEntries(
     (request.headers.cookie ?? '').split(';').flatMap((part) => {
       const index = part.indexOf('=');
-      return index > 0
-        ? [[part.slice(0, index).trim(), decodeURIComponent(part.slice(index + 1).trim())]]
-        : [];
+      if (index <= 0) {
+        return [];
+      }
+      try {
+        return [[part.slice(0, index).trim(), decodeURIComponent(part.slice(index + 1).trim())]];
+      } catch {
+        return [];
+      }
     }),
   );
 }
@@ -51,14 +56,14 @@ async function membership(token: string) {
   return found?.state === 'active' ? { owner: found.role === 'admin' } : undefined;
 }
 
-export function createAuth(sessions: Sessions, redis: Redis) {
+export function createAuth(sessions: Sessions, redis: Redis, departed: (login: string) => boolean) {
   async function current(request: IncomingMessage, response: ServerResponse) {
     const id = cookies(request)[SESSION_COOKIE];
     const session = await sessions.read(id).catch((error: unknown) => {
       log.warn({ err: error }, 'session store unreachable; serving as a visitor');
       return undefined;
     });
-    if (!id || !session) {
+    if (!id || !session || departed(session.login)) {
       return undefined;
     }
     if (config.dev || Date.now() - session.checkedAt < RECHECK_MS) {

@@ -203,6 +203,34 @@ describe('page addresses', () => {
     assert.equal(page('/members/ghost').description, 'Ghost is a member of Project Graphite.');
   });
 
+  it('uses a headline that already names the site as the whole home title', () => {
+    assert.equal(
+      metaFor(model, '/', 'Software built in the open by the members of Project Graphite.').title,
+      'Software built in the open by the members of Project Graphite',
+    );
+  });
+
+  it('clips a long project or post summary to one search description', () => {
+    const long = 'word '.repeat(60).trim();
+    const wordy = createModel({
+      ...directory,
+      projects: directory.projects.map((project) => ({ ...project, summary: long })),
+      posts: directory.posts.map((post) => ({ ...post, summary: long })),
+    });
+    for (const path of ['/strata', '/amr/blog/hello']) {
+      assert.equal(
+        metaFor(wordy, path, 'Headline').description,
+        `${'word '.repeat(32).trim()}…`,
+        path,
+      );
+    }
+  });
+
+  it('keeps a member’s writing page out of the index until they publish a post', () => {
+    assert.equal(page('/members/omar-mohamed24/blog').noindex, true);
+    assert.equal(page('/amr/blog').noindex, undefined);
+  });
+
   it('types a post as an article with its dates and a member as a profile', () => {
     const property = (path: string, name: string) =>
       metaTags(page(path), { path: '/share/x.png', alt: 'Hello. A first post.' }).find(
@@ -255,6 +283,21 @@ describe('structured data', () => {
     assert.deepEqual(
       (source.author as { name: string }[]).map((author) => author.name),
       ['Amr', 'Omar'],
+    );
+  });
+
+  it('names the platform of a live web application', () => {
+    const app = typed('/strata', 'WebApplication')!;
+    assert.equal(app.operatingSystem, 'Any');
+  });
+
+  it('declares the blog that every post is part of on the writing page', () => {
+    const blog = typed('/blog', 'Blog')!;
+    assert.equal(blog['@id'], `${ORIGIN}/blog#blog`);
+    assert.equal(blog.url, `${ORIGIN}/blog`);
+    assert.equal(
+      (typed('/amr/blog/hello', 'BlogPosting')!.isPartOf as { '@id': string })['@id'],
+      blog['@id'],
     );
   });
 

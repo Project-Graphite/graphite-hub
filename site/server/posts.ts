@@ -23,6 +23,9 @@ import { BUILT_IN_TEMPLATES } from './templates.ts';
 
 const PUBLISH_JOB = 'publish';
 
+export const PUBLIC_POST = `SELECT 1 FROM posts p JOIN members m ON m.handle = p.author LEFT JOIN profiles pr ON pr.handle = p.author
+   WHERE p.status = 'published' AND m.left_at IS NULL AND coalesce(pr.listed, 1) = 1`;
+
 export interface Viewer {
   handle: string | null;
   owner: boolean;
@@ -216,7 +219,7 @@ export function createPosts(
       topic: 'posts',
       key: id,
       kind: 'post',
-      public: true,
+      public: Boolean(db.prepare(`${PUBLIC_POST} AND p.id = ?`).get(id)),
       actor: by,
       summary: `${post.author} published “${post.title}”`,
       detail: {
@@ -334,6 +337,17 @@ export function createPosts(
     async publishDue(id: string) {
       if (read(id)?.status === 'scheduled') {
         await publish(id, 'schedule');
+      }
+    },
+
+    rearmScheduled() {
+      for (const row of db
+        .prepare(
+          `SELECT id, publish_at FROM posts WHERE status = 'scheduled' AND NOT EXISTS (
+             SELECT 1 FROM jobs WHERE kind = ? AND ref = posts.id AND done_at IS NULL)`,
+        )
+        .all(PUBLISH_JOB)) {
+        jobs.add(PUBLISH_JOB, row.id as string, row.publish_at as string);
       }
     },
 

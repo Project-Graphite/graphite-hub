@@ -50,11 +50,20 @@ export function loader({ context }: Route.LoaderArgs) {
       : []),
     '## Site',
     '',
+    `- [Members](${absolute('/members')}): the people building and maintaining every project`,
+    `- [Projects](${absolute('/projects')}): standalone projects, each with its own repository`,
+    `- [Epics](${absolute('/epics')}): multi-project efforts grouped under one initiative`,
+    `- [Status](${absolute('/status')}): every live project, its uptime and what just happened`,
     `- [Blog](${absolute('/blog')}): posts by the members, with RSS at ${absolute('/blog/feed.xml')}`,
     `- [Subscribe](${absolute('/subscribe')}): new posts by email, per post or as a weekly digest`,
     `- [Changelog](${absolute('/changelog')}): every release of every project`,
     `- [Sitemap](${absolute('/sitemap.xml')}): every page on the site`,
     '',
   ].join('\n');
-  return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+    },
+  });
 }

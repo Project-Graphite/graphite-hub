@@ -21,14 +21,18 @@ function subscribe(onChange: () => void) {
   return () => query.removeEventListener('change', onChange);
 }
 
-export function useMotion(piece: MotionPiece) {
+export function useMotionMode(piece: MotionPiece) {
   const enabled = useContext(MotionContext).includes(piece);
   const reduce = useSyncExternalStore(
     subscribe,
     () => matchMedia(REDUCED).matches,
     () => true,
   );
-  return enabled && !reduce;
+  return enabled ? (reduce ? 'still' : 'moving') : 'off';
+}
+
+export function useMotion(piece: MotionPiece) {
+  return useMotionMode(piece) === 'moving';
 }
 
 function usePointer<T extends HTMLElement>(

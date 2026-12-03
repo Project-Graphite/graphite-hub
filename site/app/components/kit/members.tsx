@@ -1,10 +1,10 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
-import { plural } from '../../format';
 import { useOnline } from '../../live';
 import { useMotion, useSpotlight } from '../../motion/motion';
 import type { Member } from '../../types';
 import { accentStyle, Avatar } from './basics';
+import { ProjectCount } from './panels';
 
 function MemberRow({
   member,
@@ -23,9 +23,7 @@ function MemberRow({
         <strong>{member.name}</strong>
         <span className="headline">{member.headline ?? `@${member.github}`}</span>
       </span>
-      <span className="count" aria-label={`${projects} ${plural(projects, 'project')}`}>
-        {projects}
-      </span>
+      <ProjectCount count={projects} />
     </Link>
   );
 }
@@ -72,7 +70,7 @@ export function Orbit({
             className="orb"
             style={{ '--a': `${(index * 360) / members.length}deg` } as CSSProperties}
           >
-            <Link to={member.path} className="pin" aria-label={member.name}>
+            <Link to={member.path} className="pin" tabIndex={-1} aria-hidden="true">
               <Avatar member={member} online={online.has(member.handle)} />
               <span className="name">{member.name.split(' ')[0]}</span>
             </Link>

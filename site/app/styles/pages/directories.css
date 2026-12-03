@@ -166,6 +166,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem 1rem;
+  margin-left: auto;
   white-space: nowrap;
 }
 
@@ -788,5 +789,8 @@ mark {
   }
   .hit > .kind {
     display: none;
+  }
+  .page-head .tools:has(.search-box) {
+    flex-basis: 100%;
   }
 }

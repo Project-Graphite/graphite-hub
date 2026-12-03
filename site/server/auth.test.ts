@@ -54,12 +54,36 @@ describe('the current session', () => {
     } as unknown as Sessions;
     const headers: string[] = [];
     const response = { appendHeader: (_name: string, value: string) => headers.push(value) };
-    const { current } = createAuth(sessions, {} as Redis);
+    const { current } = createAuth(sessions, {} as Redis, () => false);
     assert.equal(
       await current(request({ cookie: 'hub_session=abc' }), response as never),
       undefined,
     );
     assert.deepEqual(headers, []);
+  });
+
+  it('serves a member who left as a visitor and keeps the session for their return', async () => {
+    const session: Session = {
+      login: 'Omar-Mohamed24',
+      owner: false,
+      avatarUrl: 'https://avatars.githubusercontent.com/u/2',
+      token: 'sealed',
+      csrf: 'csrf',
+      createdAt: '2026-11-18T00:00:00.000Z',
+      checkedAt: Date.now(),
+    };
+    const destroyed: string[] = [];
+    const sessions = {
+      read: async () => session,
+      destroy: async (id: string) => void destroyed.push(id),
+    } as unknown as Sessions;
+    const left = new Set(['omar-mohamed24']);
+    const { current } = createAuth(sessions, {} as Redis, (login) => left.has(login.toLowerCase()));
+    const visit = () => current(request({ cookie: 'hub_session=abc' }), {} as never);
+    assert.equal(await visit(), undefined);
+    assert.deepEqual(destroyed, []);
+    left.clear();
+    assert.equal((await visit())?.session.login, 'Omar-Mohamed24');
   });
 });
 
@@ -76,6 +100,7 @@ describe('the ?graphite gate', () => {
   const { gate } = createAuth(
     { read: async (id: string | undefined) => (id ? session : undefined) } as unknown as Sessions,
     {} as Redis,
+    () => false,
   );
 
   async function visit(url: string, { signedIn = false, method = 'GET' } = {}) {
@@ -164,6 +189,12 @@ describe('sign-in helpers', () => {
     assert.ok(!sameOrigin(request({ origin: 'https://evil.example' })));
     assert.ok(!sameOrigin(request({})));
   });
+
+  it('skips a cookie that does not decode and keeps the rest', () => {
+    assert.deepEqual(cookies(request({ cookie: 'tracker=50%; hub_session=abc%3D' })), {
+      hub_session: 'abc=',
+    });
+  });
 });
 
 describe('clientAddress', () => {
@@ -191,6 +222,15 @@ describe('clientAddress', () => {
       ),
       '203.0.113.9',
     );
+  });
+
+  it("trusts Cloudflare's published ranges before any refresh has answered", () => {
+    for (const edge of ['104.16.0.1', '162.159.1.1', '2a06:98c0::1']) {
+      assert.equal(
+        clientAddress(request({ 'x-forwarded-for': edge, 'cf-connecting-ip': '198.51.100.4' })),
+        '198.51.100.4',
+      );
+    }
   });
 
   it('uses the socket address for direct internal calls', () => {

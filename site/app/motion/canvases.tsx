@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useMotion } from './motion';
+import { useMotion, useMotionMode } from './motion';
 
 interface Particle {
   x: number;
@@ -10,7 +10,19 @@ interface Particle {
   ty: number;
 }
 
+interface Star {
+  x: number;
+  y: number;
+  heading: number;
+  speed: number;
+  leanX: number;
+  leanY: number;
+}
+
 type Point = { x: number; y: number } | null;
+
+const REACH = 110;
+const SHADES = 8;
 
 const frames = new Set<() => void>();
 let handle = 0;
@@ -57,55 +69,8 @@ function scale() {
   return Math.min(devicePixelRatio || 1, 2);
 }
 
-function seed(count: number, width: number, height: number, speed: number): Particle[] {
-  return Array.from({ length: count }, () => ({
-    x: Math.random() * width,
-    y: Math.random() * height,
-    vx: (Math.random() - 0.5) * speed,
-    vy: (Math.random() - 0.5) * speed,
-    tx: 0,
-    ty: 0,
-  }));
-}
-
-function drawConstellation(
-  context: CanvasRenderingContext2D,
-  points: Particle[],
-  reach: number,
-  dpr: number,
-  lineAlpha: number,
-  dotAlpha: number,
-  glowOf: (point: Particle) => number = () => 1,
-  yOf: (point: Particle) => number = (point) => point.y,
-) {
-  context.lineWidth = dpr;
-  for (let i = 0; i < points.length; i += 1) {
-    const a = points[i];
-    const ay = yOf(a);
-    for (let j = i + 1; j < points.length; j += 1) {
-      const b = points[j];
-      const by = yOf(b);
-      const distance = Math.hypot(a.x - b.x, ay - by);
-      if (distance < reach) {
-        const glow = (glowOf(a) + glowOf(b)) / 2;
-        context.strokeStyle = `rgba(232,232,234,${((1 - distance / reach) * lineAlpha * glow).toFixed(3)})`;
-        context.beginPath();
-        context.moveTo(a.x, ay);
-        context.lineTo(b.x, by);
-        context.stroke();
-      }
-    }
-  }
-  for (const point of points) {
-    context.fillStyle = `rgba(232,232,234,${(dotAlpha * glowOf(point)).toFixed(3)})`;
-    context.beginPath();
-    context.arc(point.x, yOf(point), 1.3 * dpr, 0, Math.PI * 2);
-    context.fill();
-  }
-}
-
 function trackPointer(
-  target: HTMLElement | Window,
+  target: HTMLElement,
   element: HTMLCanvasElement,
   dpr: number,
   set: (point: Point) => void,
@@ -124,136 +89,162 @@ function trackPointer(
   };
 }
 
-export function Field({ density = 7000, reach = 120 }: { density?: number; reach?: number }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const allowed = useMotion('field');
-
-  useEffect(() => {
-    const element = canvas.current;
-    const host = element?.parentElement;
-    if (!element || !host || !allowed) {
-      return;
-    }
-    const context = element.getContext('2d')!;
-    const dpr = scale();
-    let width = 0;
-    let height = 0;
-    let pointer: Point = null;
-    let points: Particle[] = [];
-    const resize = () => {
-      width = element.width = element.clientWidth * dpr;
-      height = element.height = element.clientHeight * dpr;
-      points = seed(
-        Math.max(16, Math.round((element.clientWidth * element.clientHeight) / density)),
-        width,
-        height,
-        0.12 * dpr,
-      );
-    };
-    resize();
-    const draw = () => {
-      context.clearRect(0, 0, width, height);
-      for (const point of points) {
-        if (pointer) {
-          const dx = pointer.x - point.x;
-          const dy = pointer.y - point.y;
-          const distance = Math.hypot(dx, dy) || 1;
-          if (distance < 160 * dpr) {
-            point.vx -= (dx / distance) * 0.004 * dpr;
-            point.vy -= (dy / distance) * 0.004 * dpr;
-          }
-        }
-        point.x = (point.x + point.vx + width) % width;
-        point.y = (point.y + point.vy + height) % height;
-        point.vx *= 0.995;
-        point.vy *= 0.995;
-      }
-      drawConstellation(context, points, reach * dpr, dpr, 0.14, 0.38);
-    };
-    const untrack = trackPointer(host, element, dpr, (point) => {
-      pointer = point;
-    });
-    addEventListener('resize', resize);
-    const stop = onFrame(draw);
-    return () => {
-      stop();
-      untrack();
-      removeEventListener('resize', resize);
-    };
-  }, [allowed, density, reach]);
-
-  return <canvas ref={canvas} className="field" aria-hidden="true" />;
-}
-
 export function Backdrop() {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const allowed = useMotion('backdrop');
+  const drift = useRef<(seconds: number, pointer: Point) => void>(undefined);
+  const mode = useMotionMode('backdrop');
+  const shown = mode !== 'off';
 
   useEffect(() => {
     const element = canvas.current;
-    if (!element || !allowed) {
+    if (!element) {
       return;
     }
     const context = element.getContext('2d')!;
     const dpr = scale();
+    const reach = REACH * dpr;
     let width = 0;
     let height = 0;
-    let pointer: Point = null;
-    let points: Particle[] = [];
-    const resize = () => {
-      width = element.width = innerWidth * dpr;
-      height = element.height = innerHeight * dpr;
-      points = seed(
-        Math.min(140, Math.max(24, Math.round((innerWidth * innerHeight) / 13000))),
-        width,
-        height,
-        0.07 * dpr,
-      );
-    };
-    resize();
-    const draw = () => {
-      context.clearRect(0, 0, width, height);
-      const shift = scrollY * 0.15 * dpr;
-      const yOf = (point: Particle) => (((point.y - shift) % height) + height) % height;
-      const head = document.querySelector('.page-head, .hero')?.getBoundingClientRect();
-      const top = (head?.top ?? 0) * dpr;
-      const bottom = (head?.bottom ?? 0) * dpr;
-      const glowOf = (point: Particle) => {
-        const y = yOf(point);
-        const away = y < top ? top - y : y > bottom ? y - bottom : 0;
-        return Math.max(0.15, 1 - away / (480 * dpr));
-      };
-      for (const point of points) {
-        if (pointer) {
-          const dx = pointer.x - point.x;
-          const dy = pointer.y - yOf(point);
-          const distance = Math.hypot(dx, dy) || 1;
-          if (distance < 240 * dpr) {
-            const pull = (1 - distance / (240 * dpr)) * 0.0025 * dpr;
-            point.vx += (dx / distance) * pull;
-            point.vy += (dy / distance) * pull;
+    let columns = 0;
+    let rows = 0;
+    let stars: Star[] = [];
+    let heads = new Int32Array(0);
+    let links = new Int32Array(0);
+    let cells = new Int32Array(0);
+    const paint = () => {
+      heads.fill(-1);
+      stars.forEach((star, index) => {
+        const column = Math.floor((star.x + star.leanX + reach) / reach);
+        const row = Math.floor((star.y + star.leanY + reach) / reach);
+        cells[index] =
+          Math.min(rows - 1, Math.max(0, row)) * columns +
+          Math.min(columns - 1, Math.max(0, column));
+        links[index] = heads[cells[index]];
+        heads[cells[index]] = index;
+      });
+      const shades = Array.from({ length: SHADES }, () => new Path2D());
+      stars.forEach((star, index) => {
+        const ax = star.x + star.leanX;
+        const ay = star.y + star.leanY;
+        const column = cells[index] % columns;
+        const row = (cells[index] - column) / columns;
+        for (let near = Math.max(0, row - 1); near <= Math.min(rows - 1, row + 1); near += 1) {
+          for (
+            let across = Math.max(0, column - 1);
+            across <= Math.min(columns - 1, column + 1);
+            across += 1
+          ) {
+            for (let other = heads[near * columns + across]; other > index; other = links[other]) {
+              const bx = stars[other].x + stars[other].leanX;
+              const by = stars[other].y + stars[other].leanY;
+              const squared = (ax - bx) ** 2 + (ay - by) ** 2;
+              if (squared < reach ** 2) {
+                const shade =
+                  shades[
+                    Math.min(SHADES - 1, Math.floor((1 - Math.sqrt(squared) / reach) * SHADES))
+                  ];
+                shade.moveTo(ax, ay);
+                shade.lineTo(bx, by);
+              }
+            }
           }
         }
-        point.x = (point.x + point.vx + width) % width;
-        point.y = (point.y + point.vy + height) % height;
-        point.vx *= 0.992;
-        point.vy *= 0.992;
+      });
+      context.clearRect(0, 0, width, height);
+      context.lineWidth = dpr;
+      shades.forEach((shade, index) => {
+        context.strokeStyle = `rgba(232,232,234,${(((index + 0.5) / SHADES) * 0.11).toFixed(3)})`;
+        context.stroke(shade);
+      });
+      context.fillStyle = 'rgba(232,232,234,0.32)';
+      context.beginPath();
+      for (const star of stars) {
+        context.moveTo(star.x + star.leanX + 1.3 * dpr, star.y + star.leanY);
+        context.arc(star.x + star.leanX, star.y + star.leanY, 1.3 * dpr, 0, Math.PI * 2);
       }
-      drawConstellation(context, points, 110 * dpr, dpr, 0.11, 0.32, glowOf, yOf);
+      context.fill();
     };
-    const untrack = trackPointer(window, element, dpr, (point) => {
+    const resize = () => {
+      const { clientWidth, clientHeight } = element;
+      if (
+        clientWidth === 0 ||
+        clientHeight === 0 ||
+        (width === clientWidth * dpr && height === clientHeight * dpr)
+      ) {
+        return;
+      }
+      width = element.width = clientWidth * dpr;
+      height = element.height = clientHeight * dpr;
+      columns = Math.ceil((width + 2 * reach) / reach);
+      rows = Math.ceil((height + 2 * reach) / reach);
+      heads = new Int32Array(columns * rows);
+      stars = Array.from(
+        {
+          length: Math.round(
+            Math.min(140, Math.max(24, (clientWidth * clientHeight) / 13000)) *
+              (1 + (2 * REACH) / clientWidth) *
+              (1 + (2 * REACH) / clientHeight),
+          ),
+        },
+        () => ({
+          x: Math.random() * (width + 2 * reach) - reach,
+          y: Math.random() * (height + 2 * reach) - reach,
+          heading: Math.random() * Math.PI * 2,
+          speed: (4 + Math.random() * 6) * dpr,
+          leanX: 0,
+          leanY: 0,
+        }),
+      );
+      links = new Int32Array(stars.length);
+      cells = new Int32Array(stars.length);
+      paint();
+    };
+    resize();
+    addEventListener('resize', resize);
+    drift.current = (seconds, pointer) => {
+      const ease = 1 - Math.exp(-3 * seconds);
+      for (const star of stars) {
+        star.heading += (Math.random() - 0.5) * Math.sqrt(seconds);
+        star.x =
+          ((star.x + Math.cos(star.heading) * star.speed * seconds + width + 3 * reach) %
+            (width + 2 * reach)) -
+          reach;
+        star.y =
+          ((star.y + Math.sin(star.heading) * star.speed * seconds + height + 3 * reach) %
+            (height + 2 * reach)) -
+          reach;
+        const dx = pointer ? pointer.x - star.x : 0;
+        const dy = pointer ? pointer.y - star.y : 0;
+        const pull = Math.max(0, 1 - Math.hypot(dx, dy) / (240 * dpr)) * 0.25;
+        star.leanX += (dx * pull - star.leanX) * ease;
+        star.leanY += (dy * pull - star.leanY) * ease;
+      }
+      paint();
+    };
+    return () => removeEventListener('resize', resize);
+  }, [shown]);
+
+  useEffect(() => {
+    if (mode !== 'moving') {
+      return;
+    }
+    let pointer: Point = null;
+    let last = performance.now();
+    const untrack = trackPointer(document.documentElement, canvas.current!, scale(), (point) => {
       pointer = point;
     });
-    addEventListener('resize', resize);
-    const stop = onFrame(draw);
+    const stop = onFrame(() => {
+      const now = performance.now();
+      drift.current!(Math.min((now - last) / 1000, 0.05), pointer);
+      last = now;
+    });
     return () => {
       stop();
       untrack();
-      removeEventListener('resize', resize);
     };
-  }, [allowed]);
+  }, [mode]);
 
-  return <canvas ref={canvas} className="backdrop" aria-hidden="true" />;
+  return shown && <canvas ref={canvas} className="backdrop" aria-hidden="true" />;
 }
 
 export function Mark({ text }: { text?: string } = {}) {

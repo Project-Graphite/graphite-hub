@@ -1,6 +1,6 @@
 import type { Route } from './+types/sitemap';
 import { hubContext } from '../context';
-import { absolute, BUILT_AT } from '../meta';
+import { absolute } from '../meta';
 import { changelogPath, createModel, publicDirectory } from '../model';
 import type { Member, Project } from '../types';
 
@@ -61,7 +61,7 @@ export function loader({ context }: Route.LoaderArgs) {
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ...entries.map(
       ([path, at]) =>
-        `  <url><loc>${absolute(path)}</loc><lastmod>${at ?? BUILT_AT}</lastmod></url>`,
+        `  <url><loc>${absolute(path)}</loc>${at ? `<lastmod>${at}</lastmod>` : ''}</url>`,
     ),
     '</urlset>',
     '',

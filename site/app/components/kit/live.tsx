@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { CONSOLE_KINDS, foldRuns } from '../../console';
 import { useFolded } from '../../folds';
@@ -345,27 +345,31 @@ export function Console({
       >
         {lines
           .filter((line) => shown === 'all' || line.kind === shown)
-          .map((line) => (
-            <button
-              key={line.id}
-              type="button"
-              className="line"
-              data-kind={line.kind}
-              aria-expanded={open === line.id}
-              onClick={() => setOpen(open === line.id ? null : line.id)}
-            >
-              <span className="t">{clock(line.at)}</span>
-              <Kind line={line} />
-              {line.count ? (
-                <span className="m run">
-                  <span>{line.summary}</span>
-                  <b aria-label={`${line.count} times`}>×{line.count}</b>
-                </span>
-              ) : (
-                <span className="m">{line.summary}</span>
+          .map((line, index, visible) => (
+            <Fragment key={line.id}>
+              {(index === 0 || day(visible[index - 1].at) !== day(line.at)) && (
+                <span className="day">{day(line.at)}</span>
               )}
-              <span className="x">{describe(line.detail) || line.at}</span>
-            </button>
+              <button
+                type="button"
+                className="line"
+                data-kind={line.kind}
+                aria-expanded={open === line.id}
+                onClick={() => setOpen(open === line.id ? null : line.id)}
+              >
+                <span className="t">{clock(line.at)}</span>
+                <Kind line={line} />
+                {line.count ? (
+                  <span className="m run">
+                    <span>{line.summary}</span>
+                    <b aria-label={`${line.count} times`}>×{line.count}</b>
+                  </span>
+                ) : (
+                  <span className="m">{line.summary}</span>
+                )}
+                <span className="x">{describe(line.detail) || line.at}</span>
+              </button>
+            </Fragment>
           ))}
       </div>
     </aside>

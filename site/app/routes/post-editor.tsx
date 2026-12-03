@@ -17,10 +17,9 @@ import { hubContext } from '../context';
 import type { EditorReport } from '../editor/PostEditor';
 import { day } from '../format';
 import { useHub, useRoot } from '../hub';
-import { Field } from '../motion/canvases';
 import { checkedForm, editablePost, viewerHandle } from '../pages/blog';
 import { POST_LIMITS, postPath, slugify, STATUS_LABEL, type PostFields } from '../posts';
-import { isRefused, uploadUrl } from '../profile';
+import { isRefused, UPLOAD_LIMIT, uploadUrl } from '../profile';
 import { topicsFor } from '../topics';
 
 export const handle = topicsFor('post-editor');
@@ -153,6 +152,7 @@ export default function PostEditorRoute({ loaderData }: Route.ComponentProps) {
     post.slug !== slugify(post.title) && post.title !== '',
   );
   const [dirty, setDirty] = useState(false);
+  const [refusal, setRefusal] = useState<string>();
   const [report, setReport] = useState<EditorReport>({
     connection: 'connecting',
     words: 0,
@@ -181,6 +181,7 @@ export default function PostEditorRoute({ loaderData }: Route.ComponentProps) {
   const change = (next: PostFields, delay = 700) => {
     setDraft(next);
     setDirty(true);
+    setRefusal(undefined);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       setDirty(false);
@@ -191,14 +192,26 @@ export default function PostEditorRoute({ loaderData }: Route.ComponentProps) {
     change({ ...draft, title: value, slug: slugTouched ? draft.slug : slugify(value) });
   const run = (intent: string, extra: Record<string, string> = {}) =>
     act.submit({ csrf, intent, ...extra }, { method: 'post' });
-  const state = dirty || save.state !== 'idle' ? 'saving' : save.data?.error ? 'error' : 'saved';
+  const error = save.data?.error ?? refusal;
+  const state = dirty || save.state !== 'idle' ? 'saving' : error ? 'error' : 'saved';
   const upload = async (file: File) => {
+    if (file.size > UPLOAD_LIMIT) {
+      setRefusal('Images are up to 5 MB.');
+      return null;
+    }
     const form = new FormData();
     form.set('csrf', csrf);
     form.set('file', file);
     const response = await fetch('/blog/upload', { method: 'POST', body: form });
-    const body = (await response.json()) as { url?: string };
-    return body.url ?? null;
+    if (!response.ok) {
+      const reason = response.headers.get('content-type')?.includes('json')
+        ? ((await response.json()) as { error?: string } | null)?.error
+        : await response.text();
+      setRefusal(reason || 'The image was not uploaded.');
+      return null;
+    }
+    setRefusal(undefined);
+    return ((await response.json()) as { url: string }).url;
   };
   const uploadCover = async (file: File) => {
     const url = await upload(file);
@@ -227,7 +240,7 @@ export default function PostEditorRoute({ loaderData }: Route.ComponentProps) {
               <strong>{STATUS_LABEL[post.status]}</strong>
               {publicPath && <Link to={publicPath}>{published ? 'view the post' : 'preview'}</Link>}
             </span>
-            <SaveState state={state} error={save.data?.error} />
+            <SaveState state={state} error={error} />
           </div>
           <div className="tabs">
             <Segmented label="Section" options={TABS} value={tab} choose={setTab} />
@@ -569,7 +582,6 @@ export default function PostEditorRoute({ loaderData }: Route.ComponentProps) {
     >
       <div className="blog editor" style={accentStyle(author?.accent)}>
         <header className="page-head">
-          <Field density={3600} reach={90} />
           <p className="path">
             <Link to="/blog" className="hover:text-ink hover:underline">
               /blog

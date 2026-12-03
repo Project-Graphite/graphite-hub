@@ -23,6 +23,7 @@ jobs:
     uses: project-graphite/actions/.github/workflows/reusable-pipeline.yml@main
     with:
       changelog: false
+      redis: true
     secrets: inherit
 
   budget:

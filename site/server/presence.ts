@@ -1,5 +1,6 @@
 import type { Country, Presence as Site } from '../app/types.ts';
 import type { Bus } from './bus.ts';
+import { log } from './log.ts';
 import type { Redis } from './redis.ts';
 
 const WINDOW_MS = 90_000;
@@ -12,7 +13,12 @@ export interface Tab {
   country?: string;
 }
 
-export function createPresence(redis: Redis, bus: Bus, now = () => Date.now()) {
+export function createPresence(
+  redis: Redis,
+  bus: Bus,
+  listed: (handle: string) => boolean,
+  now = () => Date.now(),
+) {
   const tabs = new Map<string, Tab>();
   const last = {
     site: { here: 0, online: [] as string[] } satisfies Site,
@@ -22,6 +28,18 @@ export function createPresence(redis: Redis, bus: Bus, now = () => Date.now()) {
   let sweeper: ReturnType<typeof setInterval> | undefined;
 
   const readingKey = (key: string) => `presence:reading:${key}`;
+
+  async function whileConnected(work: () => Promise<void>) {
+    if (redis.status !== 'ready') {
+      return;
+    }
+    await work().catch((error: unknown) => {
+      if (redis.status === 'ready') {
+        throw error;
+      }
+      log.warn({ err: error }, 'presence skipped while Redis is unreachable');
+    });
+  }
 
   async function members(key: string, windowMs: number) {
     const at = now();
@@ -34,7 +52,14 @@ export function createPresence(redis: Redis, bus: Bus, now = () => Date.now()) {
     await redis.zadd(key, String(now()), member);
   }
 
-  async function publish(topic: string, key: string | undefined, detail: Record<string, unknown>) {
+  const forVisitors = ({ here, online }: Site) => ({ here, online: online.filter(listed) });
+
+  async function publish(
+    topic: string,
+    key: string | undefined,
+    detail: Record<string, unknown>,
+    publicDetail?: Record<string, unknown>,
+  ) {
     await bus.publish({
       topic,
       key,
@@ -42,6 +67,7 @@ export function createPresence(redis: Redis, bus: Bus, now = () => Date.now()) {
       public: true,
       summary: `${topic} changed`,
       detail,
+      publicDetail,
       at: new Date(now()).toISOString(),
     });
   }
@@ -55,7 +81,7 @@ export function createPresence(redis: Redis, bus: Bus, now = () => Date.now()) {
       return;
     }
     last.site = { here, online };
-    await publish('presence', undefined, { here, online });
+    await publish('presence', undefined, { here, online }, forVisitors(last.site));
   }
 
   async function reading(key: string) {
@@ -118,20 +144,22 @@ export function createPresence(redis: Redis, bus: Bus, now = () => Date.now()) {
   return {
     async join(tab: string, attributes: Tab) {
       tabs.set(tab, attributes);
-      await write(tab, attributes);
-      await site();
-      if (attributes.reading) {
-        await reading(attributes.reading);
-      }
-      if (attributes.country) {
-        await map();
-      }
+      await whileConnected(async () => {
+        await write(tab, attributes);
+        await site();
+        if (attributes.reading) {
+          await reading(attributes.reading);
+        }
+        if (attributes.country) {
+          await map();
+        }
+      });
     },
 
     async touch(tab: string) {
       const attributes = tabs.get(tab);
       if (attributes) {
-        await write(tab, attributes);
+        await whileConnected(() => write(tab, attributes));
       }
     },
 
@@ -141,22 +169,25 @@ export function createPresence(redis: Redis, bus: Bus, now = () => Date.now()) {
         return;
       }
       tabs.delete(tab);
-      await redis.zrem('presence:tabs', tab);
-      if (attributes.handle) {
-        await redis.zrem('presence:online', `${attributes.handle}|${tab}`);
-      }
-      if (attributes.reading) {
-        await redis.zrem(readingKey(attributes.reading), tab);
-      }
-      await site();
-      if (attributes.reading) {
-        await reading(attributes.reading);
-      }
+      await whileConnected(async () => {
+        await redis.zrem('presence:tabs', tab);
+        if (attributes.handle) {
+          await redis.zrem('presence:online', `${attributes.handle}|${tab}`);
+        }
+        if (attributes.reading) {
+          await redis.zrem(readingKey(attributes.reading), tab);
+        }
+        await site();
+        if (attributes.reading) {
+          await reading(attributes.reading);
+        }
+      });
     },
 
     sweep,
 
     async start() {
+      sweeper = setInterval(() => whileConnected(sweep), SWEEP_MS);
       let cursor = '0';
       do {
         const [next, keys] = await redis.scan(cursor, 'MATCH', 'presence:*', 'COUNT', 200);
@@ -165,7 +196,6 @@ export function createPresence(redis: Redis, bus: Bus, now = () => Date.now()) {
           await redis.del(...keys);
         }
       } while (cursor !== '0');
-      sweeper = setInterval(sweep, SWEEP_MS);
       await sweep();
     },
 
@@ -173,7 +203,7 @@ export function createPresence(redis: Redis, bus: Bus, now = () => Date.now()) {
       clearInterval(sweeper);
     },
 
-    current: (): Site => last.site,
+    current: (signedIn: boolean): Site => (signedIn ? last.site : forVisitors(last.site)),
     reading: (key: string) => last.reading.get(key) ?? 0,
     countries: (): Country[] =>
       [...last.map]
