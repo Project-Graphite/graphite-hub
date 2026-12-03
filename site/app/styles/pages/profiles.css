@@ -353,6 +353,7 @@
 .study p {
   margin: 0;
   color: var(--color-muted);
+  white-space: pre-line;
 }
 @media (max-width: 760px) {
   .study {
@@ -481,6 +482,7 @@
 .contributions p {
   margin-top: 0.5rem;
   color: var(--color-muted);
+  white-space: pre-line;
 }
 .profile .path .crumb:hover,
 .contributor:hover {
