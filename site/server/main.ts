@@ -199,7 +199,10 @@ function nightly(name: string, hourUtc: number, job: () => Promise<unknown>) {
 
 const timers = [
   every('cloudflare-ranges', HOUR, refreshCloudflareRanges),
-  every('full-sync', HOUR, sync.full),
+  every('full-sync', HOUR, async () => {
+    posts.rearmScheduled();
+    await sync.full();
+  }),
   every('uptime', 30_000, health.ping),
   nightly('lifecycle', 3, () => runLifecycle(db, redis, bus, uploadsDirectory)),
 ];

@@ -343,6 +343,17 @@ export function createPosts(
       }
     },
 
+    rearmScheduled() {
+      for (const row of db
+        .prepare(
+          `SELECT id, publish_at FROM posts WHERE status = 'scheduled' AND NOT EXISTS (
+             SELECT 1 FROM jobs WHERE kind = ? AND ref = posts.id AND done_at IS NULL)`,
+        )
+        .all(PUBLISH_JOB)) {
+        jobs.add(PUBLISH_JOB, row.id as string, row.publish_at as string);
+      }
+    },
+
     async unpublish(id: string, by: string) {
       const post = must(id);
       const at = timestamp();
