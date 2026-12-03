@@ -178,9 +178,7 @@ export function createCollab(db: Database, posts: Posts, sessions: Sessions, bus
       }
     },
     editing,
-    destroy() {
-      server.hocuspocus.closeConnections();
-    },
+    destroy: () => server.destroy(),
   };
 }
 

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import * as Y from 'yjs';
 import { createCollab } from './collab.ts';
 import { config } from './config.ts';
 import { createJobs } from './jobs.ts';
@@ -31,7 +32,7 @@ function setup() {
       documentName,
       token: 'csrf',
     });
-  return { db, posts, authenticate };
+  return { db, posts, collab, authenticate };
 }
 
 describe('collab', () => {
@@ -41,5 +42,22 @@ describe('collab', () => {
     await authenticate(id);
     db.prepare("UPDATE members SET left_at = '2026-02-01' WHERE handle = 'omar'").run();
     await assert.rejects(authenticate(id), /not an editor/);
+  });
+
+  it('stores the last change before it reports the shutdown done', async () => {
+    const { posts, collab } = setup();
+    const id = await posts.create('omar', 'omar', null);
+    const connection = await collab.hocuspocus.openDirectConnection(id, {
+      handle: 'omar',
+      login: 'Omar-Mohamed24',
+      name: 'Omar',
+      color: '#8b8b95',
+    });
+    await connection.transact((document) => document.getText('last').insert(0, 'last words'));
+    await connection.disconnect({ unloadImmediately: false });
+    await collab.destroy();
+    const stored = new Y.Doc();
+    Y.applyUpdate(stored, posts.state(id)!);
+    assert.equal(stored.getText('last').toString(), 'last words');
   });
 });

@@ -209,8 +209,9 @@ process.on('SIGTERM', async () => {
   timers.forEach(clearTimeout);
   presence.stop();
   server.close();
-  await Promise.race([Promise.allSettled([jobs.stop(), ...working]), delay(DRAIN_MS)]);
-  collab.destroy();
+  const deadline = delay(DRAIN_MS);
+  await Promise.race([Promise.allSettled([jobs.stop(), ...working]), deadline]);
+  await Promise.race([collab.destroy(), deadline]);
   server.closeAllConnections();
   await Promise.allSettled([redis.quit()]);
   closeDatabase(db);
