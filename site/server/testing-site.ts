@@ -227,20 +227,24 @@ async function openHub(build: () => Promise<ServerBuild>, assets: ViteDevServer[
 
 export type Hub = Awaited<ReturnType<typeof openHub>>;
 
+let vite: Promise<ViteDevServer> | undefined;
+let cacheDir: string | undefined;
+let sites = 0;
+
 export function testSite() {
-  let vite: Promise<ViteDevServer> | undefined;
-  const cacheDir = mkdtempSync(path.join(tmpdir(), 'hub-vite-'));
   const open: Hub[] = [];
+  sites += 1;
   return {
     async hub() {
-      vite ??= import('vite').then(({ createServer }) =>
-        createServer({
+      vite ??= import('vite').then(({ createServer }) => {
+        cacheDir = mkdtempSync(path.join(tmpdir(), 'hub-vite-'));
+        return createServer({
           appType: 'custom',
           logLevel: 'silent',
           cacheDir,
           server: { middlewareMode: true, hmr: false, watch: null },
-        }),
-      );
+        });
+      });
       const server = await vite;
       const hub = await openHub(
         () => server.ssrLoadModule('virtual:react-router/server-build') as Promise<ServerBuild>,
@@ -253,10 +257,15 @@ export function testSite() {
       try {
         await Promise.all(open.map((hub) => hub.close()));
       } finally {
-        try {
-          await (await vite)?.close();
-        } finally {
-          rmSync(cacheDir, { recursive: true, force: true });
+        sites -= 1;
+        if (sites === 0) {
+          try {
+            await (await vite)?.close();
+          } finally {
+            if (cacheDir) {
+              rmSync(cacheDir, { recursive: true, force: true });
+            }
+          }
         }
       }
     },
