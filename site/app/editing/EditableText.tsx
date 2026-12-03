@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -7,10 +8,11 @@ import {
   type ElementType,
   type FocusEvent,
   type KeyboardEvent,
+  type RefObject,
 } from 'react';
 import { SETTINGS, type KeyOfKind } from '../settings';
 import { useSetting } from './EditProvider';
-import { refuse, targetOf, useSettingSave } from './useSave';
+import { refuse, targetOf, useSettingSave, whileLeaving } from './useSave';
 
 export function escaped(text: string) {
   return text.replace(/[&<>]/g, (character) => `&#${character.charCodeAt(0)};`);
@@ -23,6 +25,29 @@ export function pasteOneLine(event: ClipboardEvent<HTMLElement>) {
     false,
     event.clipboardData.getData('text/plain').replace(/\s*[\r\n]+\s*/g, ' '),
   );
+}
+
+export function useUnsaved(
+  element: RefObject<HTMLElement | null>,
+  openRef: RefObject<boolean>,
+  commit: (node: HTMLElement) => void,
+) {
+  const flush = useEffectEvent((node: HTMLElement) => {
+    if (openRef.current) {
+      openRef.current = false;
+      commit(node);
+    }
+  });
+  useEffect(() => {
+    const node = element.current!;
+    const leave = () => flush(node);
+    const hide = () => whileLeaving(leave);
+    addEventListener('pagehide', hide);
+    return () => {
+      removeEventListener('pagehide', hide);
+      leave();
+    };
+  }, [element]);
 }
 
 interface EditableTextProps {
@@ -71,6 +96,12 @@ export function EditableText({
   const began = useRef('');
   const latest = useRef(value);
   const [initial] = useState(() => ({ __html: escaped(value) }));
+  const kept = (node: HTMLElement) => {
+    const text = written(node, multiline);
+    return text !== began.current && text !== value && save(text) ? text : value;
+  };
+  const open = useRef(false);
+  useUnsaved(element, open, kept);
 
   useLayoutEffect(() => {
     latest.current = value;
@@ -124,14 +155,17 @@ export function EditableText({
       }}
       onBlur={(event: FocusEvent<HTMLElement>) => {
         const node = event.currentTarget;
-        const text = written(node, multiline);
-        node.textContent = text !== began.current && text !== value && save(text) ? text : value;
+        node.textContent = open.current ? kept(node) : value;
+        open.current = false;
         setTimeout(() => {
           if (document.activeElement !== node && written(node, multiline) !== latest.current) {
             node.textContent = latest.current;
           }
         });
         left?.();
+      }}
+      onInput={() => {
+        open.current = true;
       }}
       onPaste={multiline ? undefined : pasteOneLine}
       onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
@@ -149,6 +183,7 @@ export function EditableText({
           entered?.();
         } else if (event.key === 'Backspace' && emptied && node.textContent === '') {
           event.preventDefault();
+          open.current = false;
           emptied();
         }
       }}

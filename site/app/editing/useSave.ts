@@ -31,6 +31,16 @@ let settled: SaveStatus = { state: 'idle' };
 let nextId = 1;
 let page = '';
 let session: Session | undefined;
+let leaving = false;
+
+export function whileLeaving(work: () => void) {
+  leaving = true;
+  try {
+    work();
+  } finally {
+    leaving = false;
+  }
+}
 
 export function open(next: Session) {
   session = next;
@@ -126,7 +136,13 @@ async function post(path: string, fields: Record<string, string | Blob>) {
     body.set(name, value);
   }
   try {
-    return await answer(await fetch(path, { method: 'POST', body }));
+    return await answer(
+      await fetch(path, {
+        method: 'POST',
+        body,
+        keepalive: leaving,
+      }),
+    );
   } catch {
     return {
       ok: false as const,

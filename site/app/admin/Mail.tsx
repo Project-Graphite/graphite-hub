@@ -12,6 +12,7 @@ import {
   targetOf,
   TextSetting,
   useSettingSave,
+  useUnsaved,
 } from '../editing/kit';
 import { useRoot } from '../hub';
 import { fill, SETTINGS, type KeyOfKind } from '../settings';
@@ -59,6 +60,12 @@ function Template({ setting, values }: { setting: TemplateKey; values: Record<st
       .join('')
       .replace(/\s+/g, ' ')
       .trim();
+  const kept = (node: HTMLElement) => {
+    const text = written(node);
+    return text !== began.current && text !== value && save(text) ? text : value;
+  };
+  const unsaved = useRef(false);
+  useUnsaved(element, unsaved, kept);
 
   return (
     <span
@@ -76,6 +83,7 @@ function Template({ setting, values }: { setting: TemplateKey; values: Record<st
         getSelection()?.selectAllChildren(node);
         getSelection()?.collapseToEnd();
         began.current = written(node);
+        unsaved.current = true;
         setOpen(true);
       }}
       onBlur={(event) => {
@@ -83,11 +91,8 @@ function Template({ setting, values }: { setting: TemplateKey; values: Record<st
           return;
         }
         const node = element.current!;
-        const text = written(node);
-        node.textContent = fill(
-          text !== began.current && text !== value && save(text) ? text : value,
-          values,
-        );
+        node.textContent = fill(unsaved.current ? kept(node) : value, values);
+        unsaved.current = false;
         setOpen(false);
       }}
     >
