@@ -3,6 +3,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ClipboardEvent,
   type ElementType,
   type FocusEvent,
   type KeyboardEvent,
@@ -13,6 +14,15 @@ import { refuse, targetOf, useSettingSave } from './useSave';
 
 export function escaped(text: string) {
   return text.replace(/[&<>]/g, (character) => `&#${character.charCodeAt(0)};`);
+}
+
+export function pasteOneLine(event: ClipboardEvent<HTMLElement>) {
+  event.preventDefault();
+  document.execCommand(
+    'insertText',
+    false,
+    event.clipboardData.getData('text/plain').replace(/\s*[\r\n]+\s*/g, ' '),
+  );
 }
 
 interface EditableTextProps {
@@ -59,9 +69,11 @@ export function EditableText({
 }: EditableTextProps) {
   const element = useRef<HTMLElement>(null);
   const began = useRef('');
+  const latest = useRef(value);
   const [initial] = useState(() => ({ __html: escaped(value) }));
 
   useLayoutEffect(() => {
+    latest.current = value;
     const node = element.current;
     if (node && document.activeElement !== node && written(node, multiline) !== value) {
       node.textContent = value;
@@ -114,9 +126,18 @@ export function EditableText({
         const node = event.currentTarget;
         const text = written(node, multiline);
         node.textContent = text !== began.current && text !== value && save(text) ? text : value;
+        setTimeout(() => {
+          if (document.activeElement !== node && written(node, multiline) !== latest.current) {
+            node.textContent = latest.current;
+          }
+        });
         left?.();
       }}
+      onPaste={multiline ? undefined : pasteOneLine}
       onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
+        if (event.nativeEvent.isComposing) {
+          return;
+        }
         const node = event.currentTarget;
         if (event.key === 'Escape') {
           event.stopPropagation();

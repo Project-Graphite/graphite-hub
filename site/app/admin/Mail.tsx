@@ -8,6 +8,7 @@ import {
   ChoiceSetting,
   escaped,
   NumberSetting,
+  pasteOneLine,
   targetOf,
   TextSetting,
   useSettingSave,
@@ -100,7 +101,11 @@ function Template({ setting, values }: { setting: TemplateKey; values: Record<st
         data-edit-target={targetOf({ kind: 'setting', key: setting })}
         data-placeholder={label}
         dangerouslySetInnerHTML={initial}
+        onPaste={pasteOneLine}
         onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) {
+            return;
+          }
           if (event.key === 'Escape') {
             event.stopPropagation();
             event.currentTarget.replaceChildren(value);
