@@ -75,6 +75,15 @@ export function uploadUrl(id: string, kind: UploadKind, size: 'large' | 'small' 
   return `/uploads/${id}/${UPLOAD_WIDTHS[kind][size === 'large' ? 0 : 1]}.webp`;
 }
 
+export function avatarSrc(url: string, pixels: number) {
+  if (!url.startsWith('https://avatars.githubusercontent.com/')) {
+    return url;
+  }
+  const sized = new URL(url);
+  sized.searchParams.set('s', String(pixels * 2));
+  return sized.href;
+}
+
 export interface ShortLink {
   name: string;
   url: string;

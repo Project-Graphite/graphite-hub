@@ -6,7 +6,6 @@ type Node = Record<string, unknown>;
 
 const ORGANIZATION = `${ORIGIN}/#organization`;
 const WEBSITE = `${ORIGIN}/#website`;
-const BLOG = `${absolute('/blog')}#blog`;
 
 const organization: Node = {
   '@type': 'Organization',
@@ -15,6 +14,13 @@ const organization: Node = {
   url: absolute('/'),
   logo: absolute('/apple-touch-icon.png'),
   sameAs: ['https://github.com/Project-Graphite'],
+};
+
+const blog: Node = {
+  '@type': 'Blog',
+  '@id': `${absolute('/blog')}#blog`,
+  name: 'Writing',
+  url: absolute('/blog'),
 };
 
 function person(member: Member): Node {
@@ -89,6 +95,7 @@ function projectNodes(model: Model, project: Project, image: string | undefined)
             ...shared,
             url: project.url,
             mainEntityOfPage: page,
+            operatingSystem: 'Any',
             isAccessibleForFree: true,
             offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
             releaseNotes: absolute(changelogPath(project)),
@@ -118,6 +125,15 @@ function nodes(model: Model, page: PageMeta, image: string | undefined): Node[] 
           description: INDEX.description,
           inLanguage: 'en',
           publisher: { '@id': ORGANIZATION },
+        },
+      ];
+    case 'blog':
+      return [
+        {
+          ...blog,
+          description: page.description,
+          inLanguage: 'en',
+          publisher: organization,
         },
       ];
     case 'member': {
@@ -169,7 +185,7 @@ function nodes(model: Model, page: PageMeta, image: string | undefined): Node[] 
           ...(about && {
             about: { '@id': `${absolute(about.path)}#source`, name: about.name },
           }),
-          isPartOf: { '@type': 'Blog', '@id': BLOG, name: 'Writing', url: absolute('/blog') },
+          isPartOf: blog,
         },
         breadcrumbs([
           ['Writing', '/blog'],

@@ -10,7 +10,7 @@ import { AccentCard, Window } from '../components/kit/projects';
 import { Page } from '../components/Shell';
 import Status from '../components/Status';
 import { useHub, useRoot } from '../hub';
-import { Field, Mark } from '../motion/canvases';
+import { Mark } from '../motion/canvases';
 import { ACCENTS, COUNTERS, MOTION } from '../site';
 import { topicsFor } from '../topics';
 import type { ConsoleLine } from '../types';
@@ -209,7 +209,6 @@ export default function Kit({ loaderData }: Route.ComponentProps) {
         <div id="hero">
           <Band title="hero">
             <section className="hero">
-              <Field />
               <div>
                 <p className="mono-sm mb-4 text-faint">{settings['home.hero.eyebrow']}</p>
                 <h1>{settings['home.hero.headline']}</h1>

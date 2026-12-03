@@ -15,7 +15,7 @@ import { Page } from '../components/Shell';
 import { hubContext } from '../context';
 import { SettingOrder, SettingText, useEditKit, useSettings } from '../editing';
 import { modelFrom, useHub, useRoot } from '../hub';
-import { Field, Mark } from '../motion/canvases';
+import { Mark } from '../motion/canvases';
 import { CONSOLE_LINES, RAIL_RELEASES, TIMELINE_DAYS, visible } from '../site';
 import { topicsFor } from '../topics';
 import type { Counts } from '../types';
@@ -85,7 +85,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const sections: Record<string, ReactNode> = {
     hero: (
       <section className="hero">
-        <Field />
         <div>
           <SettingText as="p" className="mono-sm mb-4 text-faint" setting="home.hero.eyebrow" />
           <h1>

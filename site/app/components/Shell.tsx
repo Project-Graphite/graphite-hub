@@ -91,7 +91,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main id="content" className="shell pb-12">
+        <main id="content" className="shell grow pb-12">
           <div key={pathname} className="page-transition">
             {children}
           </div>

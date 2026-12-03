@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { Refused, type Block, type Profile } from '../app/profile.ts';
+import { avatarSrc, Refused, type Block, type Profile } from '../app/profile.ts';
 import { createBus, type Delivery } from './bus.ts';
 import { createProfiles, type ProfileChange } from './profiles.ts';
 import type { Redis } from './redis.ts';
@@ -298,5 +298,17 @@ describe('profiles', () => {
     await profiles.removeShortLink('nier0o', 'cv', 'nier0o');
     assert.equal(profiles.shortLink('amrmscll', 'cv'), 'https://example.com/amr');
     assert.equal(profiles.shortLink('nier0o', 'cv'), undefined);
+  });
+
+  it('asks GitHub for an avatar at twice its rendered size and leaves an upload alone', () => {
+    assert.equal(
+      avatarSrc('https://avatars.githubusercontent.com/u/1?v=4', 20),
+      'https://avatars.githubusercontent.com/u/1?v=4&s=40',
+    );
+    assert.equal(
+      avatarSrc('https://avatars.githubusercontent.com/u/1', 48),
+      'https://avatars.githubusercontent.com/u/1?s=96',
+    );
+    assert.equal(avatarSrc('/uploads/a1/256.webp', 48), '/uploads/a1/256.webp');
   });
 });

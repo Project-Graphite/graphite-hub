@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { useEditToggle } from '../editing';
 import { useRoot } from '../hub';
+import { avatarSrc } from '../profile';
 import { accentStyle } from './kit/basics';
 
 interface Entry {
@@ -129,7 +130,7 @@ export default function AccountMenu() {
         onClick={() => setOpen(!open)}
       >
         <span className="avatar xs" style={accentStyle(member?.accent)}>
-          <img src={viewer.avatarUrl} alt="" width={20} height={20} />
+          <img src={avatarSrc(viewer.avatarUrl, 20)} alt="" width={20} height={20} />
         </span>
       </button>
       {open && (

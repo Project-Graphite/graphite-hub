@@ -92,7 +92,7 @@ export function shareCard(model: Model, path: string, headline: string): ShareCa
 }
 
 export function shareAlt({ title, subtitle }: ShareCard) {
-  return `${title.replace(/[.!?]+$/, '')}. ${subtitle}`;
+  return `${title.replace(/[.!?\s]+$/, '')}. ${subtitle}`;
 }
 
 export function shareHash(card: ShareCard) {

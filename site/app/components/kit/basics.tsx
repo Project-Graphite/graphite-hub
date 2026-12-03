@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useFolded } from '../../folds';
 import { useMagnetic } from '../../motion/motion';
+import { avatarSrc } from '../../profile';
 import { Art } from './art';
 
 export const accentStyle = (accent: string | undefined) =>
@@ -14,7 +15,7 @@ interface AvatarProps {
 }
 
 export function Avatar({ member, size, online = false }: AvatarProps) {
-  const pixels = size ? { xs: 20, sm: 32, md: 40, lg: 64 }[size] : 48;
+  const pixels = size ? { xs: 20, sm: 32, md: 40, lg: 80 }[size] : 48;
   return (
     <span
       className={`avatar ${size ?? ''}`}
@@ -22,7 +23,13 @@ export function Avatar({ member, size, online = false }: AvatarProps) {
       data-online={online || undefined}
       aria-hidden="true"
     >
-      <img src={member.avatarUrl} alt="" width={pixels} height={pixels} loading="lazy" />
+      <img
+        src={avatarSrc(member.avatarUrl, pixels)}
+        alt=""
+        width={pixels}
+        height={pixels}
+        loading="lazy"
+      />
     </span>
   );
 }
@@ -112,7 +119,7 @@ export function Panel({
 }) {
   const [folded, toggle] = useFolded(title);
   return (
-    <aside className="panel" data-folded={folded || undefined}>
+    <aside className="panel" aria-label={title} data-folded={folded || undefined}>
       <div className="panel-head">
         <h2>
           <Fold open={!folded} toggle={toggle}>

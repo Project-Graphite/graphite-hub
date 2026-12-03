@@ -15,6 +15,7 @@ export function absolute(path: string) {
 
 export type Subject =
   | { kind: 'home' }
+  | { kind: 'blog' }
   | { kind: 'post'; post: PostSummary; writer: Member | undefined }
   | { kind: 'writing'; member: Member }
   | { kind: 'changelog'; of: Project | Member }
@@ -113,10 +114,11 @@ export function describeMember(model: Model, member: Member) {
 
 export function metaFor(model: Model | undefined, rawPath: string, headline: string): PageMeta {
   const path = rawPath.replace(/(.)\/$/, '$1');
+  const lead = headline.trim().replace(/\.$/, '');
   const fixed: Record<string, PageMeta> = {
     '/': {
       ...INDEX,
-      title: `${SITE} — ${headline.trim().replace(/\.$/, '')}`,
+      title: lead.includes(SITE) ? lead : `${SITE} — ${lead}`,
       subject: { kind: 'home' },
     },
     '/members': MEMBERS,
@@ -161,6 +163,7 @@ export function metaFor(model: Model | undefined, rawPath: string, headline: str
       title: `Writing — ${SITE}`,
       description: 'Posts by the members of Project Graphite.',
       canonical: absolute('/blog'),
+      subject: { kind: 'blog' },
     },
     '/blog/new': {
       title: `New post — ${SITE}`,
@@ -203,7 +206,7 @@ export function metaFor(model: Model | undefined, rawPath: string, headline: str
     const writer = model.memberByHandle(post.author);
     return {
       title: `${post.title} — ${SITE}`,
-      description: post.summary || `A post by ${writer?.name ?? post.author}.`,
+      description: clip(post.summary || `A post by ${writer?.name ?? post.author}.`),
       canonical: absolute(post.path),
       type: 'article',
       extra: [
@@ -226,6 +229,7 @@ export function metaFor(model: Model | undefined, rawPath: string, headline: str
       title: `${writer.name} writes — ${SITE}`,
       description: `Posts by ${writer.name}.`,
       canonical: absolute(`${writer.path}/blog`),
+      ...(model.postsBy(writer).length === 0 && { noindex: true }),
       subject: { kind: 'writing', member: writer },
     };
   }
@@ -252,7 +256,7 @@ export function metaFor(model: Model | undefined, rawPath: string, headline: str
   if (project) {
     return {
       title: `${project.name} — ${SITE}`,
-      description: project.summary,
+      description: clip(project.summary),
       canonical: absolute(project.path),
       subject: { kind: 'project', project },
     };
