@@ -20,7 +20,6 @@
 
 .pulse {
   margin-top: 1.75rem;
-  border-top: 1px solid var(--color-line-soft);
 }
 .pulse .row {
   display: flex;
