@@ -14,7 +14,7 @@ export function BlockInserter({
     menu.querySelector<HTMLElement>('button')?.focus(),
   );
   return (
-    <div className="block-inserter">
+    <div className="block-inserter" role="listitem">
       <button
         ref={trigger}
         type="button"
