@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useFetcher } from 'react-router';
 import { Segmented } from '../components/kit/controls';
@@ -140,16 +140,31 @@ function Template({ setting, values }: { setting: TemplateKey; values: Record<st
 
 function Body({ html }: { html: string }) {
   const box = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(html);
   const [slots, setSlots] = useState<HTMLElement[]>([]);
+  useEffect(() => {
+    const frame = box.current!;
+    if (!frame.contains(document.activeElement)) {
+      setShown(html);
+      return;
+    }
+    const leave = (event: FocusEvent) => {
+      if (!frame.contains(event.relatedTarget as Node | null)) {
+        setShown(html);
+      }
+    };
+    frame.addEventListener('focusout', leave);
+    return () => frame.removeEventListener('focusout', leave);
+  }, [html]);
   useLayoutEffect(() => {
     setSlots([...box.current!.querySelectorAll<HTMLElement>('[data-slot]')]);
-  }, [html]);
+  }, [shown]);
   return (
     <>
       <div
         ref={box}
         className="mail-body"
-        dangerouslySetInnerHTML={{ __html: html }}
+        dangerouslySetInnerHTML={{ __html: shown }}
         onClick={(event) => {
           if ((event.target as HTMLElement).closest('a')) {
             event.preventDefault();
