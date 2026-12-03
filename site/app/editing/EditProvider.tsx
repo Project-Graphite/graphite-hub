@@ -210,15 +210,25 @@ function onProject(
   return patch.target.kind === 'project';
 }
 
-export function usePendingProject(slug: string) {
+export function usePendingProjects() {
   const edits = useStore(pendingEdits);
   return useMemo(
     () =>
-      edits.reduce<Partial<ProjectFields>>(
-        (fields, { patch }) =>
-          onProject(patch) && patch.target.slug === slug ? { ...fields, ...patch.fields } : fields,
+      edits.reduce<Record<string, Partial<ProjectFields>>>(
+        (drafts, { patch }) =>
+          onProject(patch)
+            ? {
+                ...drafts,
+                [patch.target.slug]: { ...drafts[patch.target.slug], ...patch.fields },
+              }
+            : drafts,
         {},
       ),
-    [edits, slug],
+    [edits],
   );
+}
+
+export function usePendingProject(slug: string) {
+  const drafts = usePendingProjects();
+  return useMemo(() => drafts[slug] ?? {}, [drafts, slug]);
 }

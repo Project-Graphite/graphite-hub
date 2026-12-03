@@ -11,6 +11,7 @@ export {
   useEditToggle,
   usePendingProfile,
   usePendingProject,
+  usePendingProjects,
   useSetting,
   useSettings,
   useSiteKit,

@@ -13,7 +13,7 @@ import { WritingStrip } from '../components/kit/posts';
 import { AccentCard, Window } from '../components/kit/projects';
 import { Page } from '../components/Shell';
 import { hubContext } from '../context';
-import { SettingOrder, SettingText, useEditKit, useSettings } from '../editing';
+import { SettingOrder, SettingText, useEditKit, usePendingProjects, useSettings } from '../editing';
 import { modelFrom, useHub, useRoot } from '../hub';
 import { Mark } from '../motion/canvases';
 import { CONSOLE_LINES, publicSettings, RAIL_RELEASES, TIMELINE_DAYS, visible } from '../site';
@@ -54,10 +54,18 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const ownerOf = (owner: string) => hub.memberByHandle(owner);
   const projectsOf = (member: (typeof hub.members)[number]) =>
     hub.projectsForMember(member).length + hub.epicsForMember(member).length;
-  const newest = [...hub.rootProjects].sort(
-    (a, b) =>
-      hub.lastPublishedOn(b).localeCompare(hub.lastPublishedOn(a)) || a.name.localeCompare(b.name),
-  );
+  const drafts = usePendingProjects();
+  const newest = hub.rootProjects
+    .map((project) =>
+      drafts[project.slug] && 'pinOrder' in drafts[project.slug]
+        ? { ...project, pinOrder: drafts[project.slug].pinOrder as number | null }
+        : project,
+    )
+    .sort(
+      (a, b) =>
+        hub.lastPublishedOn(b).localeCompare(hub.lastPublishedOn(a)) ||
+        a.name.localeCompare(b.name),
+    );
   const pinned = newest
     .filter((project) => project.pinOrder !== null)
     .sort((a, b) => a.pinOrder! - b.pinOrder!)
@@ -170,7 +178,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               remove={(slug, what) =>
                 kit.saveProject(
                   slug,
-                  { pinOrder: hub.projectBySlug(slug)!.pinOrder },
+                  { pinOrder: pinned.find((project) => project.slug === slug)!.pinOrder },
                   { pinOrder: null },
                   what,
                 )
