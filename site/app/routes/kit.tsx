@@ -12,8 +12,7 @@ import Status from '../components/Status';
 import { hubContext } from '../context';
 import { useHub } from '../hub';
 import { Mark } from '../motion/canvases';
-import { publicSettings } from '../settings';
-import { ACCENTS, COUNTERS, MOTION } from '../site';
+import { ACCENTS, COUNTERS, MOTION, publicSettings } from '../site';
 import { topicsFor } from '../topics';
 import type { ConsoleLine } from '../types';
 

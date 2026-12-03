@@ -10,7 +10,7 @@ import { hubContext } from '../context';
 import { plural } from '../format';
 import { SettingText } from '../editing';
 import { useHub } from '../hub';
-import { publicSettings } from '../settings';
+import { publicSettings } from '../site';
 import { isCadence, knownScope, parseScope, type Cadence, type Scope } from '../subscribe';
 import { topicsFor } from '../topics';
 

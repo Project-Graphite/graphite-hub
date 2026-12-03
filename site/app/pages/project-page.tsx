@@ -21,8 +21,7 @@ import { useHub, useRoot } from '../hub';
 import { useView, useViews } from '../live';
 import { changelogPath } from '../model';
 import { uploadUrl } from '../profile';
-import { publicSettings } from '../settings';
-import { RAIL_RELEASES, TIMELINE_DAYS } from '../site';
+import { publicSettings, RAIL_RELEASES, TIMELINE_DAYS } from '../site';
 import type { Deploy, Project } from '../types';
 
 export function loadProject(

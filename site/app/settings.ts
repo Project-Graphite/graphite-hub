@@ -150,11 +150,3 @@ export function defaults(): Values {
 }
 
 export type PublicValues = Pick<Values, SiteSettingKey>;
-
-export function publicSettings<Prefix extends string>(values: Values, prefix: Prefix) {
-  return Object.fromEntries(
-    Object.entries(values).filter(
-      ([key]) => key.startsWith(prefix) && Object.hasOwn(SITE_SETTINGS, key),
-    ),
-  ) as Pick<PublicValues, Extract<SiteSettingKey, `${Prefix}${string}`>>;
-}

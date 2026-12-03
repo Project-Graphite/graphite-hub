@@ -132,6 +132,14 @@ export function siteDefaults() {
   ) as SiteValues;
 }
 
+export function publicSettings<Prefix extends string>(values: SiteValues, prefix: Prefix) {
+  return Object.fromEntries(
+    Object.entries(values).filter(
+      ([key]) => key.startsWith(prefix) && Object.hasOwn(SITE_SETTINGS, key),
+    ),
+  ) as Pick<SiteValues, Extract<SiteSettingKey, `${Prefix}${string}`>>;
+}
+
 export function visible(items: OrderItem[]) {
   return items.filter((item) => item.on).map((item) => item.id);
 }
