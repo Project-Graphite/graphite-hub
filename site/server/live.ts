@@ -123,7 +123,7 @@ interface Stream {
 }
 
 export function ownerOnly(event: HubEvent) {
-  return !event.public && event.topic !== 'posts';
+  return !event.public && !['posts', 'messages'].includes(event.topic);
 }
 
 export function signedOut(stream: Pick<Stream, 'member' | 'login'>, event: HubEvent) {

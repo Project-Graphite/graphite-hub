@@ -10,6 +10,7 @@ import {
   frame,
   matches,
   newer,
+  ownerOnly,
   parseKey,
   parseTopics,
   payload,
@@ -297,6 +298,15 @@ describe('signedOut', () => {
     assert.ok(!signedOut({ member: true, login: 'Omar-Mohamed24' }, one));
     assert.ok(!signedOut({ member: false }, everyone));
     assert.ok(!signedOut({ member: true, login: 'AmrMsCLL' }, event('releases')));
+  });
+});
+
+describe('ownerOnly', () => {
+  it('keeps the private messages members moderate on their streams', () => {
+    assert.ok(!ownerOnly(event('messages', undefined, false)));
+    assert.ok(!ownerOnly(event('posts', 'p1', false)));
+    assert.ok(ownerOnly(event('subscribers', undefined, false)));
+    assert.ok(!ownerOnly(event('subscribers')));
   });
 });
 
