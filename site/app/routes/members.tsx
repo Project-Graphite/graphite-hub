@@ -62,6 +62,7 @@ function Card({
     },
     [tilt, spot],
   );
+  const github = `https://github.com/${member.github}`;
   return (
     <article
       ref={pointer}
@@ -100,6 +101,11 @@ function Card({
         </div>
         {detail.stack.length > 0 && <TagList tags={detail.stack} />}
         <div className="links">
+          {!detail.links.some(({ url }) => url.toLowerCase() === github.toLowerCase()) && (
+            <a href={github} className="rule-link">
+              github
+            </a>
+          )}
           {detail.links.map((link) => (
             <a key={link.url} href={link.url} className="rule-link">
               {link.label}

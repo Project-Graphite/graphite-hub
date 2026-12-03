@@ -68,23 +68,25 @@ export default function Shell({ children }: { children: ReactNode }) {
           <div className="shell">
             <Brand />
             <nav aria-label="Primary" className="frame-nav">
-              <SettingOrder
-                setting="site.nav"
-                layout="inline"
-                labels={NAV_LABEL}
-                render={(id) => {
-                  const { to, label } = NAV_TARGET[id as keyof typeof NAV_TARGET];
-                  return to.startsWith('http') ? (
-                    <a href={to}>{label}</a>
-                  ) : (
-                    <NavLink to={to}>{label}</NavLink>
-                  );
-                }}
-              />
-              <button type="button" className="frame-search" onClick={openSearch}>
-                search
-                <span className="kbd">/</span>
-              </button>
+              <div className="frame-links">
+                <SettingOrder
+                  setting="site.nav"
+                  layout="inline"
+                  labels={NAV_LABEL}
+                  render={(id) => {
+                    const { to, label } = NAV_TARGET[id as keyof typeof NAV_TARGET];
+                    return to.startsWith('http') ? (
+                      <a href={to}>{label}</a>
+                    ) : (
+                      <NavLink to={to}>{label}</NavLink>
+                    );
+                  }}
+                />
+                <button type="button" className="frame-search" onClick={openSearch}>
+                  search
+                  <span className="kbd">/</span>
+                </button>
+              </div>
               {root && <LivePulse />}
               <AccountMenu />
             </nav>
@@ -99,11 +101,13 @@ export default function Shell({ children }: { children: ReactNode }) {
 
         <footer className="frame-footer">
           <div className="shell footer-grid">
-            <div className="footer-subscribe">
-              <span className="footer-lead">new writing, by email</span>
-              <SubscribeForm scope={{ kind: 'all' }} cadence="each" compact />
-              <SubscribeLink />
-            </div>
+            {pathname !== '/subscribe' && (
+              <div className="footer-subscribe">
+                <span className="footer-lead">new writing, by email</span>
+                <SubscribeForm scope={{ kind: 'all' }} cadence="each" compact />
+                <SubscribeLink />
+              </div>
+            )}
             <div className="footer-line">
               <SettingText setting="site.footer" />
               <Link to="/privacy" className="hover:text-ink">

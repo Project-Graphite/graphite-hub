@@ -36,7 +36,7 @@ export function loader({ context }: Route.LoaderArgs) {
     },
     viewer,
     csrf,
-    presence: presence.current(),
+    presence: presence.current(Boolean(viewer)),
     views: views.totals(),
   };
 }

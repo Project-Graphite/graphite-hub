@@ -91,7 +91,9 @@ function trackPointer(
 
 export function Backdrop() {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const drift = useRef<(seconds: number, pointer: Point) => void>(undefined);
   const mode = useMotionMode('backdrop');
+  const shown = mode !== 'off';
 
   useEffect(() => {
     const element = canvas.current;
@@ -105,7 +107,6 @@ export function Backdrop() {
     let height = 0;
     let columns = 0;
     let rows = 0;
-    let pointer: Point = null;
     let stars: Star[] = [];
     let heads = new Int32Array(0);
     let links = new Int32Array(0);
@@ -196,18 +197,8 @@ export function Backdrop() {
     };
     resize();
     addEventListener('resize', resize);
-    if (mode === 'still') {
-      return () => removeEventListener('resize', resize);
-    }
-    let last = performance.now();
-    const untrack = trackPointer(document.documentElement, element, dpr, (point) => {
-      pointer = point;
-    });
-    const stop = onFrame(() => {
-      const now = performance.now();
-      const seconds = Math.min((now - last) / 1000, 0.05);
+    drift.current = (seconds, pointer) => {
       const ease = 1 - Math.exp(-3 * seconds);
-      last = now;
       for (const star of stars) {
         star.heading += (Math.random() - 0.5) * Math.sqrt(seconds);
         star.x =
@@ -225,15 +216,31 @@ export function Backdrop() {
         star.leanY += (dy * pull - star.leanY) * ease;
       }
       paint();
+    };
+    return () => removeEventListener('resize', resize);
+  }, [shown]);
+
+  useEffect(() => {
+    if (mode !== 'moving') {
+      return;
+    }
+    let pointer: Point = null;
+    let last = performance.now();
+    const untrack = trackPointer(document.documentElement, canvas.current!, scale(), (point) => {
+      pointer = point;
+    });
+    const stop = onFrame(() => {
+      const now = performance.now();
+      drift.current!(Math.min((now - last) / 1000, 0.05), pointer);
+      last = now;
     });
     return () => {
       stop();
       untrack();
-      removeEventListener('resize', resize);
     };
   }, [mode]);
 
-  return mode !== 'off' && <canvas ref={canvas} className="backdrop" aria-hidden="true" />;
+  return shown && <canvas ref={canvas} className="backdrop" aria-hidden="true" />;
 }
 
 export function Mark({ text }: { text?: string } = {}) {

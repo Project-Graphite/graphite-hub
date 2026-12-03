@@ -38,7 +38,7 @@ export default function MemberChangelog({ loaderData }: Route.ComponentProps) {
         </Panel>
       }
     >
-      <div className="profile member" style={accentStyle(member.accent)}>
+      <div className="profile person" style={accentStyle(member.accent)}>
         <PageHeader
           path={`/changelog/members/${member.handle}`}
           lead={<Avatar member={member} size="lg" />}

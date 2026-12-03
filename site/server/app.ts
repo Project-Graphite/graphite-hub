@@ -4,6 +4,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { RouterContextProvider, type RouterContext, type ServerBuild } from 'react-router';
 import type { Hub } from '../app/context.ts';
 import { publicDirectory } from '../app/model.ts';
+import { withoutLinkToken } from '../app/subscribe.ts';
 import type { Auth } from './auth.ts';
 import type { Bus } from './bus.ts';
 import { config } from './config.ts';
@@ -11,7 +12,7 @@ import type { Database } from './db.ts';
 import { recordDeploy, validReport } from './deploys.ts';
 import { clientError, describe, httpStatus, type Capture } from './errors.ts';
 import { validSignature } from './github.ts';
-import { contentSecurityPolicy, securityHeaders, unslashed } from './headers.ts';
+import { bodyLimit, contentSecurityPolicy, securityHeaders, unslashed } from './headers.ts';
 import { createVerifier } from './internal.ts';
 import type { Live } from './live.ts';
 import { log } from './log.ts';
@@ -97,7 +98,7 @@ export function createApp(
       log.info({
         requestId,
         method: request.method,
-        route: request.path,
+        route: withoutLinkToken(request.path),
         status: response.statusCode,
         ms,
         ...(internal
@@ -129,19 +130,21 @@ export function createApp(
     async (request, response) => {
       const delivery = String(request.headers['x-github-delivery'] ?? '');
       const event = String(request.headers['x-github-event'] ?? '');
-      if (!(await slidingLimit(redis, 'webhook', 600, 60_000))) {
-        response.status(429).end();
-        return;
-      }
-      if (
-        !config.webhookSecret ||
-        !delivery ||
-        !validSignature(
+      const signed = Boolean(
+        config.webhookSecret &&
+        delivery &&
+        Buffer.isBuffer(request.body) &&
+        validSignature(
           config.webhookSecret,
           request.body,
           request.headers['x-hub-signature-256'] as string | undefined,
-        )
-      ) {
+        ),
+      );
+      if (!(await slidingLimit(redis, signed ? 'webhook' : 'webhook-refused', 600, 60_000))) {
+        response.status(429).end();
+        return;
+      }
+      if (!signed) {
         response.status(404).end();
         return;
       }
@@ -251,6 +254,7 @@ export function createApp(
     app.use(express.static('build/client', { maxAge: '1h', index: false, redirect: false }));
   }
 
+  app.use(bodyLimit);
   app.all(
     '/{*path}',
     createRequestHandler({

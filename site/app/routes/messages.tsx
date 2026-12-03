@@ -27,10 +27,10 @@ export function loader({ context }: Route.LoaderArgs) {
 
 export async function action({ context, request }: Route.ActionArgs) {
   const hub = context.get(hubContext);
-  const form = await request.formData();
   if (request.headers.get('origin') !== hub.origin) {
     throw data(null, { status: 403 });
   }
+  const form = await request.formData();
   const intent = form.get('intent');
   if (intent === 'leave') {
     const left = await hub.messages.leave({

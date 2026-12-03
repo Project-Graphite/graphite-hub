@@ -52,12 +52,21 @@ export function expireUploads(db: Database, now = Date.now()) {
     'SELECT cover_upload, feature FROM project_presentation',
     'SELECT cover_upload, html, doc FROM posts',
     'SELECT content FROM post_templates',
+    'SELECT blob FROM versions',
   ]
     .flatMap((sql) => db.prepare(sql).all())
     .flatMap((row) => Object.values(row))
     .filter((value) => value !== null)
     .map((value) =>
       typeof value === 'string' ? value : Buffer.from(value as Uint8Array).toString('latin1'),
+    )
+    .concat(
+      db
+        .prepare("SELECT json_extract(blob, '$.doc') AS doc FROM versions WHERE kind = 'post'")
+        .all()
+        .flatMap(({ doc }) =>
+          doc ? [Buffer.from(doc as string, 'base64').toString('latin1')] : [],
+        ),
     );
   const at = new Date(now).toISOString();
   return transaction(db, () => {

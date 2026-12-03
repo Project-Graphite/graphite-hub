@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { withoutLinkToken } from '../app/subscribe.ts';
 import type { Bus } from './bus.ts';
 import type { Database } from './db.ts';
 import { log } from './log.ts';
@@ -87,10 +88,11 @@ export function createErrors(
     }
   }
 
-  return function capture(error: unknown, where: Where = {}) {
+  return function capture(error: unknown, given: Where = {}) {
     if (clientError(error)) {
       return;
     }
+    const where = { ...given, route: given.route && withoutLinkToken(given.route) };
     const { message, stack } = describe(error);
     const key = fingerprint(message, stack);
     const now = new Date().toISOString();

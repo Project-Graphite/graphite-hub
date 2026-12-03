@@ -18,6 +18,9 @@ import { CLOSED_THROUGH, dayAfter, percentile, weightedP95 } from './uptime.ts';
 const DAY_MS = 86_400_000;
 const CHANGES = new Set(['ping', 'uptime', 'deploys', 'projects']);
 const FOLD_MARGIN = 3;
+const SHOWN = `public = 1 AND (kind <> 'post' OR EXISTS (
+  SELECT 1 FROM posts p JOIN members m ON m.handle = p.author LEFT JOIN profiles pr ON pr.handle = p.author
+   WHERE p.id = activity.ref AND p.status = 'published' AND m.left_at IS NULL AND coalesce(pr.listed, 1) = 1))`;
 
 export function weekOf(rows: { day: string; ok: number }[], today: string): Day[] {
   const days = new Map<string, Day>();
@@ -72,7 +75,7 @@ export function createReads(db: Database, bus?: Pick<Bus, 'listen'>) {
     return db
       .prepare(
         `SELECT id, kind, summary, detail, at FROM activity
-          WHERE public = 1 AND kind IN (SELECT value FROM json_each(?)) ORDER BY id DESC LIMIT ?`,
+          WHERE ${SHOWN} AND kind IN (SELECT value FROM json_each(?)) ORDER BY id DESC LIMIT ?`,
       )
       .all(JSON.stringify(kinds), count)
       .flatMap(toLine);
@@ -138,7 +141,7 @@ export function createReads(db: Database, bus?: Pick<Bus, 'listen'>) {
     ticker(count: number): ConsoleLine[] {
       const recent = foldRuns(newest(count * FOLD_MARGIN, CONSOLE_KINDS).reverse()).reverse();
       const head = db.prepare(
-        'SELECT id, kind, summary, detail, at FROM activity WHERE public = 1 AND kind = ? ORDER BY id DESC LIMIT 1',
+        `SELECT id, kind, summary, detail, at FROM activity WHERE ${SHOWN} AND kind = ? ORDER BY id DESC LIMIT 1`,
       );
       const heads = CONSOLE_KINDS.flatMap((kind) => head.all(kind).flatMap(toLine))
         .map((line) => recent.find((folded) => folded.id === line.id) ?? line)

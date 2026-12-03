@@ -102,6 +102,7 @@ export function createProfiles(db: Database, bus: Bus) {
         })
       : bus.publish({
           ...event,
+          key: read(handle).listed ? handle : undefined,
           kind: 'profile',
           summary: `${handle}'s page changed`,
           detail: { handle },

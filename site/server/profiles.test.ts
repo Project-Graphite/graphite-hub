@@ -283,6 +283,19 @@ describe('profiles', () => {
     assert.deepEqual(heard[0].event.detail, { member: 'amrmscll', change: 'page' });
   });
 
+  it('keeps an unlisted member’s handle off the key that visitors receive', async () => {
+    const { profiles, published } = setup();
+    await profiles.save('nier0o', { fields: { listed: false } }, 'Nier0o');
+    await profiles.save('nier0o', { fields: { headline: 'Quiet' } }, 'Nier0o');
+    assert.deepEqual(
+      published.map((event) => [event.key, event.public, event.detail]),
+      [
+        [undefined, true, { handle: 'nier0o' }],
+        [undefined, true, { handle: 'nier0o' }],
+      ],
+    );
+  });
+
   it('keeps one member’s short link apart from another’s of the same name', async () => {
     const { profiles } = setup();
     await profiles.setShortLink(

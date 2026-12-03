@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { UPLOAD_BODY_LIMIT } from '../app/profile.ts';
 
 export function contentSecurityPolicy(nonce: string) {
   return Object.entries({
@@ -43,6 +44,24 @@ export function unslashed(request: Request, response: Response, next: NextFuncti
     );
     return;
   }
+  next();
+}
+
+export function bodyLimit(request: Request, response: Response, next: NextFunction) {
+  if (['GET', 'HEAD'].includes(request.method)) {
+    next();
+    return;
+  }
+  const limit = /\/(upload|edit)(\.data)?$/.test(request.path) ? UPLOAD_BODY_LIMIT : 1_048_576;
+  let received = 0;
+  request.pause();
+  request.on('data', (chunk: Buffer) => {
+    received += chunk.length;
+    if (received > limit && !response.headersSent) {
+      response.status(413).set('Connection', 'close').type('text').send('That is too large.');
+      request.destroy(Object.assign(new Error('Request body over the limit'), { status: 413 }));
+    }
+  });
   next();
 }
 

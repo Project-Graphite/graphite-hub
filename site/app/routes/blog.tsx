@@ -129,8 +129,12 @@ export default function Blog({ loaderData }: Route.ComponentProps) {
           }
           facts={
             <>
-              <Fact value={hub.posts.length} label={plural(hub.posts.length, 'post')} />
-              <Fact value={writers.length} label={plural(writers.length, 'writer')} />
+              {hub.posts.length > 0 && (
+                <Fact value={hub.posts.length} label={plural(hub.posts.length, 'post')} />
+              )}
+              {writers.length > 0 && (
+                <Fact value={writers.length} label={plural(writers.length, 'writer')} />
+              )}
               {month > 0 && <Fact value={month} label="this month" />}
             </>
           }
@@ -142,8 +146,10 @@ export default function Blog({ loaderData }: Route.ComponentProps) {
           </section>
         )}
 
-        <section className="band">
-          {hub.posts.length > 0 && (
+        {hub.posts.length === 0 ? (
+          <p className="none">nothing written here yet</p>
+        ) : (
+          <section className="band">
             <div className="filters">
               <div className="writers" role="group" aria-label="Filter by writer">
                 <button
@@ -181,24 +187,24 @@ export default function Blog({ loaderData }: Route.ComponentProps) {
                 />
               )}
             </div>
-          )}
-          {posts.length === 0 ? (
-            <p className="none">nothing written here yet</p>
-          ) : (
-            <div className="post-grid">
-              {posts.slice(0, shown).map((post) => (
-                <PostCard key={post.id} post={post} />
-              ))}
-            </div>
-          )}
-          {posts.length > shown && (
-            <div className="more-row">
-              <button type="button" className="chip-button" onClick={() => setShown(shown + 12)}>
-                {posts.length - shown} more
-              </button>
-            </div>
-          )}
-        </section>
+            {posts.length === 0 ? (
+              <p className="none">nothing written here yet</p>
+            ) : (
+              <div className="post-grid">
+                {posts.slice(0, shown).map((post) => (
+                  <PostCard key={post.id} post={post} />
+                ))}
+              </div>
+            )}
+            {posts.length > shown && (
+              <div className="more-row">
+                <button type="button" className="chip-button" onClick={() => setShown(shown + 12)}>
+                  {posts.length - shown} more
+                </button>
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </Page>
   );

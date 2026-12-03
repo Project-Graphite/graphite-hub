@@ -176,7 +176,7 @@ export function MemberPage({ data }: { data: ReturnType<typeof loadMember> }) {
         </>
       }
     >
-      <div className="profile member" style={accentStyle(member.accent)}>
+      <div className="profile person" style={accentStyle(member.accent)}>
         <PageHeader
           banner={edit ? edit.banner : cover}
           path={edit ? edit.path : member.path}

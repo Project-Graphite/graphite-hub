@@ -1,4 +1,4 @@
-import { changelogPath, createModel } from './model';
+import { changelogPath, createModel, releaseLine } from './model';
 import type { Directory } from './types';
 
 export interface Hit {
@@ -43,8 +43,11 @@ export function search(directory: Directory, query: string, limit = 20): Hit[] {
       })),
     ...directory.releases.flatMap((release): Hit[] => {
       const project = model.projectBySlug(release.project);
-      const line = release.title ?? release.summary ?? release.firstChange ?? '';
-      return project && matches(project.name, `v${release.version}`, line)
+      if (!project) {
+        return [];
+      }
+      const line = releaseLine(release, project.name) ?? '';
+      return matches(project.name, `v${release.version}`, line)
         ? [
             {
               kind: 'release',

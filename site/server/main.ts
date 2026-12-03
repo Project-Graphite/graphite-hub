@@ -47,8 +47,10 @@ const redis = connectRedis(config.redisUrl);
 const bus = createBus(db, redis);
 const capture = createErrors(db, bus, alertOwner);
 const sessions = createSessions(redis, config.sessionSecret);
-const auth = createAuth(sessions, redis);
-const presence = createPresence(redis, bus);
+const auth = createAuth(sessions, redis, (login) => snapshot.departed(login));
+const presence = createPresence(redis, bus, (handle) =>
+  snapshot.get().members.some((member) => member.handle === handle && member.listed),
+);
 const live = createLive(bus, auth, presence, {
   handleOf: (login) =>
     db
@@ -196,8 +198,11 @@ function nightly(name: string, hourUtc: number, job: () => Promise<unknown>) {
 }
 
 const timers = [
-  every('cloudflare-ranges', DAY, refreshCloudflareRanges),
-  every('full-sync', HOUR, sync.full),
+  every('cloudflare-ranges', HOUR, refreshCloudflareRanges),
+  every('full-sync', HOUR, async () => {
+    posts.rearmScheduled();
+    await sync.full();
+  }),
   every('uptime', 30_000, health.ping),
   nightly('lifecycle', 3, () => runLifecycle(db, redis, bus, uploadsDirectory)),
 ];
@@ -207,8 +212,9 @@ process.on('SIGTERM', async () => {
   timers.forEach(clearTimeout);
   presence.stop();
   server.close();
-  await Promise.race([Promise.allSettled([jobs.stop(), ...working]), delay(DRAIN_MS)]);
-  collab.destroy();
+  const deadline = delay(DRAIN_MS);
+  await Promise.race([Promise.allSettled([jobs.stop(), ...working]), deadline]);
+  await Promise.race([collab.destroy(), deadline]);
   server.closeAllConnections();
   await Promise.allSettled([redis.quit()]);
   closeDatabase(db);

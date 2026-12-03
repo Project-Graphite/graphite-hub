@@ -23,7 +23,7 @@ export interface Collaborator {
 
 export function createCollab(db: Database, posts: Posts, sessions: Sessions, bus: Bus) {
   const member = db.prepare(
-    `SELECT m.handle, m.name, p.accent FROM members m LEFT JOIN profiles p USING (handle) WHERE m.login = ? COLLATE NOCASE`,
+    `SELECT m.handle, m.name, p.accent FROM members m LEFT JOIN profiles p USING (handle) WHERE m.login = ? COLLATE NOCASE AND m.left_at IS NULL`,
   );
   const announced = new Map<string, string>();
 
@@ -178,9 +178,7 @@ export function createCollab(db: Database, posts: Posts, sessions: Sessions, bus
       }
     },
     editing,
-    destroy() {
-      server.hocuspocus.closeConnections();
-    },
+    destroy: () => server.destroy(),
   };
 }
 

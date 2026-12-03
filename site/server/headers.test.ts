@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { PassThrough } from 'node:stream';
 import { describe, it } from 'node:test';
-import { contentSecurityPolicy, securityHeaders, unslashed } from './headers.ts';
+import { createReadableStreamFromReadable } from '@react-router/node';
+import { httpStatus } from './errors.ts';
+import { bodyLimit, contentSecurityPolicy, securityHeaders, unslashed } from './headers.ts';
 
 describe('content security policy', () => {
   const policy = new Map(
@@ -64,6 +67,53 @@ describe('one address per page', () => {
     assert.ok(visit(unslashed, '/members').passed);
     assert.ok(visit(unslashed, '/members?next=/blog/').passed);
     assert.ok(visit(unslashed, '/messages/', 'POST').passed);
+  });
+});
+
+async function send(path: string, bytes: number) {
+  const request = Object.assign(new PassThrough(), { method: 'POST', path, headers: {} });
+  const seen = { status: undefined as number | undefined, headersSent: false };
+  const response = {
+    get headersSent() {
+      return seen.headersSent;
+    },
+    status(status: number) {
+      seen.status = status;
+      return response;
+    },
+    set: () => response,
+    type: () => response,
+    send() {
+      seen.headersSent = true;
+      return response;
+    },
+  };
+  bodyLimit(request as never, response as never, () => {});
+  const read = new Response(createReadableStreamFromReadable(request)).arrayBuffer().then(
+    (buffer) => buffer.byteLength,
+    (error: unknown) => error,
+  );
+  for (let sent = 0; sent < bytes && !request.destroyed; sent += 65_536) {
+    request.write(Buffer.alloc(65_536));
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  request.end();
+  return { status: seen.status, read: await read };
+}
+
+describe('request bodies', () => {
+  it('refuses a body past the limit as it streams, with no length declared', async () => {
+    const { status, read } = await send('/messages.data', 4 * 1_048_576);
+    assert.equal(status, 413);
+    assert.equal(httpStatus(read), 413);
+  });
+
+  it('lets an upload through up to the upload limit', async () => {
+    assert.deepEqual(await send('/edit/upload.data', 4 * 1_048_576), {
+      status: undefined,
+      read: 4 * 1_048_576,
+    });
+    assert.equal((await send('/blog/upload', 6 * 1_048_576)).status, 413);
   });
 });
 

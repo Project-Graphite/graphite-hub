@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { day } from '../format';
 import { useHub } from '../hub';
-import { changelogPath, compareUrl, releaseTitle } from '../model';
+import { changelogPath, compareUrl, hasNotes, releaseTitle } from '../model';
 import { useSpotlight } from '../motion/motion';
 import type { Release, ReleaseGroup } from '../types';
 import { accentStyle } from './kit/basics';
@@ -21,6 +21,52 @@ export default function ReleaseCard({ release, groups, showProject }: Props) {
   const epic = project.parent ? projectBySlug(project.parent) : undefined;
   const owner = memberByHandle(project.owner);
   const title = releaseTitle(release, project.name);
+  const projectLine = showProject && (
+    <span className="project">
+      {epic && (
+        <>
+          <Link to={changelogPath(epic)}>{epic.name}</Link>
+          <span> / </span>
+        </>
+      )}
+      <Link to={changelogPath(project)}>{project.name}</Link>
+    </span>
+  );
+  const heading = (
+    <>
+      <a href={`#${release.id}`}>v{release.version}</a>
+      {title && <span className="title">{title}</span>}
+    </>
+  );
+  const compare = (
+    <a href={compareUrl(project, release)} className="rule-link">
+      {release.previous ? 'compare' : 'commits'} ↗
+    </a>
+  );
+
+  if (!hasNotes(release)) {
+    return (
+      <li>
+        <article
+          ref={spot}
+          id={release.id}
+          className="log-entry compact spot"
+          style={accentStyle(project.accent ?? owner?.accent)}
+        >
+          <header className="head">
+            <h3>
+              {projectLine}
+              {heading}
+            </h3>
+            <span className="when">
+              <time dateTime={release.date}>{day(release.date)}</time>
+              {compare}
+            </span>
+          </header>
+        </article>
+      </li>
+    );
+  }
 
   return (
     <li>
@@ -32,21 +78,8 @@ export default function ReleaseCard({ release, groups, showProject }: Props) {
       >
         <header className="head">
           <div>
-            {showProject && (
-              <span className="project">
-                {epic && (
-                  <>
-                    <Link to={changelogPath(epic)}>{epic.name}</Link>
-                    <span> / </span>
-                  </>
-                )}
-                <Link to={changelogPath(project)}>{project.name}</Link>
-              </span>
-            )}
-            <h3>
-              <a href={`#${release.id}`}>v{release.version}</a>
-              {title && <span className="title">{title}</span>}
-            </h3>
+            {projectLine}
+            <h3>{heading}</h3>
           </div>
           <time dateTime={release.date} className="when">
             {day(release.date)}
@@ -90,9 +123,7 @@ export default function ReleaseCard({ release, groups, showProject }: Props) {
             owned by {owner ? <Link to={changelogPath(owner)}>{owner.name}</Link> : project.owner}
           </span>
           <span className="links">
-            <a href={compareUrl(project, release)} className="rule-link">
-              {release.previous ? 'compare' : 'commits'} ↗
-            </a>
+            {compare}
             <Link to={project.path} className="rule-link">
               project
             </Link>

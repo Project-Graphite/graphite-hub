@@ -78,7 +78,7 @@ export default function Privacy() {
       />
       <dl className="ledger">
         {KEPT.map(({ what, how, kept }) => (
-          <div key={what} className="entry">
+          <div key={what} className="item">
             <dt>{what}</dt>
             <dd>{how}</dd>
             <dd className="tag kept">{kept}</dd>

@@ -54,7 +54,9 @@ export function payload(event: HubEvent, member: boolean, line?: number) {
     key: event.key,
     kind: event.kind,
     console: projected && { id: String(line), ...projected },
-    ...(PATCHED.has(event.topic as Topic) ? { data: event.detail } : {}),
+    ...(PATCHED.has(event.topic as Topic)
+      ? { data: member ? event.detail : (event.publicDetail ?? event.detail) }
+      : {}),
   };
   return member ? { ...shared, event } : shared;
 }
@@ -118,6 +120,10 @@ interface Stream {
   member: boolean;
   login?: string;
   end(): void;
+}
+
+export function ownerOnly(event: HubEvent) {
+  return !event.public && !['posts', 'messages'].includes(event.topic);
 }
 
 export function signedOut(stream: Pick<Stream, 'member' | 'login'>, event: HubEvent) {
@@ -206,7 +212,11 @@ export function createLive(
     const waiting: Delivery[] = [];
     const client = createClient(write, topics, Boolean(signedIn), lastId);
     const stream: Stream = {
-      offer: client.offer,
+      offer(delivery) {
+        if (signedIn?.session.owner || !ownerOnly(delivery.event)) {
+          client.offer(delivery);
+        }
+      },
       push: client.push,
       member: Boolean(signedIn),
       login: signedIn?.session.login,

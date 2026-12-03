@@ -1,4 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto';
+import { publicDirectory } from '../app/model.ts';
 import { postPath } from '../app/posts.ts';
 import { uploadUrl } from '../app/profile.ts';
 import type { Values } from '../app/settings.ts';
@@ -11,6 +12,7 @@ import {
   scopeMatches,
   validEmail,
   type Cadence,
+  type Scope,
 } from '../app/subscribe.ts';
 import type { Directory } from '../app/types.ts';
 import type { Bus } from './bus.ts';
@@ -109,6 +111,10 @@ export function createSubscribers(
       .update(`${purpose}:${id}:${token}`)
       .digest('base64url')
       .slice(0, 32);
+  }
+
+  function followable(scope: Scope) {
+    return knownScope(scope, publicDirectory(deps.directory()));
   }
 
   function link(purpose: Purpose, subscriber: Pick<Subscriber, 'id' | 'token'>) {
@@ -362,7 +368,7 @@ export function createSubscribers(
       if (!validEmail(email)) {
         return { ok: false, reason: 'That does not look like an email address.' };
       }
-      if (!scope || !knownScope(scope, deps.directory()) || !isCadence(subscribing.cadence)) {
+      if (!scope || !followable(scope) || !isCadence(subscribing.cadence)) {
         return { ok: false, reason: 'Pick what to follow and how often.' };
       }
       if (!(await deps.allow(subscribing.address))) {
@@ -433,7 +439,7 @@ export function createSubscribers(
 
     async update(id: string, scopeValue: string, cadence: string) {
       const scope = parseScope(scopeValue);
-      if (!scope || !knownScope(scope, deps.directory()) || !isCadence(cadence)) {
+      if (!scope || !followable(scope) || !isCadence(cadence)) {
         return { ok: false as const, reason: 'Pick what to follow and how often.' };
       }
       const at = new Date(now()).toISOString();
