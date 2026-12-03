@@ -29,16 +29,6 @@ const order = (label: string, options: readonly string[], hidden: string[] = [])
   default: options.map((id) => ({ id, on: !hidden.includes(id) })),
 });
 
-export const HOME_SECTIONS = [
-  'hero',
-  'ticker',
-  'timeline',
-  'featured',
-  'members',
-  'writing',
-  'more',
-] as const;
-export const RAIL_PANELS = ['members', 'messages', 'console', 'changelog', 'running'] as const;
 export const COUNTERS = ['members', 'projects', 'live', 'releases', 'deploys'] as const;
 export const NAV = [
   'members',
@@ -82,7 +72,15 @@ export const SITE_SETTINGS = {
     'Project Graphite · Made for Learning · Made for Fun · Made for Everyone',
   ),
   'site.nav': order('Navigation', NAV, ['status']),
-  'home.sections': order('Sections', HOME_SECTIONS),
+  'home.sections': order('Sections', [
+    'hero',
+    'ticker',
+    'timeline',
+    'featured',
+    'members',
+    'writing',
+    'more',
+  ]),
   'home.hero.eyebrow': text('Hero eyebrow', 'members / epics / projects', 60, true),
   'home.hero.headline': text(
     'Hero headline',
@@ -102,7 +100,11 @@ export const SITE_SETTINGS = {
   'home.members.description': text('Members description', '', 200, true),
   'home.writing.title': text('Writing heading', 'Latest writing', 60),
   'home.more.title': text('More projects heading', 'More projects', 60),
-  'home.rail': order('Rail panels', RAIL_PANELS, ['running']),
+  'home.rail': order(
+    'Rail panels',
+    ['members', 'messages', 'console', 'changelog', 'running'],
+    ['running'],
+  ),
   'blog.title': text('Blog heading', 'Writing', 60),
   'blog.intro': text(
     'Blog introduction',
@@ -124,7 +126,7 @@ export const SITE_SETTINGS = {
 } satisfies Record<string, Setting>;
 
 export type SiteSettingKey = keyof typeof SITE_SETTINGS;
-export type SiteValues = { [K in SiteSettingKey]: (typeof SITE_SETTINGS)[K]['default'] };
+type SiteValues = { [K in SiteSettingKey]: (typeof SITE_SETTINGS)[K]['default'] };
 
 export function siteDefaults() {
   return Object.fromEntries(

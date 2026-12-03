@@ -9,7 +9,7 @@ import {
   type ShortLink,
 } from './profile.ts';
 
-export const RESERVED = new Set([
+const RESERVED = new Set([
   'admin',
   'api',
   'assets',
@@ -74,7 +74,7 @@ function text(value: unknown, max: number, required = true) {
   return typeof value === 'string' && value.length <= max && (!required || value.trim() !== '');
 }
 
-export function blockProblem(block: Block, uploads: Set<string>): string | null {
+function blockProblem(block: Block, uploads: Set<string>): string | null {
   switch (block.type) {
     case 'bio':
     case 'github':

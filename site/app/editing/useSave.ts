@@ -301,26 +301,19 @@ export function useUndo() {
   return { last: undo.at(-1)?.label, next: redo.at(-1)?.label };
 }
 
-export function saveSetting<K extends SettingKey>(
-  key: K,
-  current: Values[K],
-  value: Values[K],
-  label: string = SETTINGS[key].label,
-) {
-  if (JSON.stringify(value) === JSON.stringify(current)) {
-    return true;
-  }
-  const refused = problem(key, value);
-  if (refused) {
-    refuse(refused);
-    return false;
-  }
-  const target = { kind: 'setting' as const, key };
-  commit({ label, patch: { target, value }, inverse: { target, value: current } });
-  return true;
-}
-
 export function useSettingSave<K extends SettingKey>(key: K) {
   const current = useSetting(key);
-  return (value: Values[K], label?: string) => saveSetting(key, current, value, label);
+  return (value: Values[K], label: string = SETTINGS[key].label) => {
+    if (JSON.stringify(value) === JSON.stringify(current)) {
+      return true;
+    }
+    const refused = problem(key, value);
+    if (refused) {
+      refuse(refused);
+      return false;
+    }
+    const target = { kind: 'setting' as const, key };
+    commit({ label, patch: { target, value }, inverse: { target, value: current } });
+    return true;
+  };
 }
