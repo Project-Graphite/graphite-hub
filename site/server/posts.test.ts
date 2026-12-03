@@ -131,6 +131,16 @@ describe('posts', () => {
     assert.equal(recorded[0].public, false);
   });
 
+  it('keeps the published line of a departed author off the public console', async () => {
+    const { db, posts, recorded } = setup();
+    const id = await posts.create('omar', 'omar', null);
+    await posts.save(id, { ...fields, editors: [] }, 'omar', manages);
+    db.prepare("UPDATE members SET left_at = '2026-02-01' WHERE handle = 'omar'").run();
+    await posts.publish(id, 'amrmscll');
+    assert.equal(recorded[0].kind, 'post');
+    assert.equal(recorded[0].public, false);
+  });
+
   it('leaves a scheduled post untouched while the bus is down, so the job publishes it later', async () => {
     const { db, posts, link, announced, recorded } = setup();
     const id = await posts.create('amrmscll', 'amrmscll', null);
