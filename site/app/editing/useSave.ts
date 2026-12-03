@@ -10,11 +10,17 @@ export type Change =
 
 type Origin = Extract<SaveStatus, { state: 'saved' }>['origin'];
 
+interface Stacks {
+  undo: Change[];
+  redo: Change[];
+}
+
 interface Queued {
   id: number;
   change: Change;
   origin: Origin;
   page: string;
+  before: Stacks;
 }
 
 export interface Session {
@@ -23,7 +29,7 @@ export interface Session {
   navigate: (path: string) => Promise<void> | void;
 }
 
-const stacks = createStore<{ undo: Change[]; redo: Change[] }>({ undo: [], redo: [] });
+const stacks = createStore<Stacks>({ undo: [], redo: [] });
 const queue: Queued[] = [];
 let sending = 0;
 let refusal: string | null = null;
@@ -31,14 +37,15 @@ let settled: SaveStatus = { state: 'idle' };
 let nextId = 1;
 let page = '';
 let session: Session | undefined;
-let leaving = false;
+let hop: string | null = null;
+let leaving: { from: string; keepalive: boolean } | null = null;
 
-export function whileLeaving(work: () => void) {
-  leaving = true;
+export function whileLeaving(from: string, keepalive: boolean, work: () => void) {
+  leaving = { from, keepalive };
   try {
     work();
   } finally {
-    leaving = false;
+    leaving = null;
   }
 }
 
@@ -49,7 +56,7 @@ export function open(next: Session) {
 export function visit(path: string) {
   page = path;
   return () => {
-    if (page === path) {
+    if (page === path && path !== hop) {
       page = '';
       stacks.set({ undo: [], redo: [] });
     }
@@ -140,7 +147,7 @@ async function post(path: string, fields: Record<string, string | Blob>) {
       await fetch(path, {
         method: 'POST',
         body,
-        keepalive: leaving,
+        keepalive: Boolean(leaving?.keepalive),
       }),
     );
   } catch {
@@ -189,7 +196,7 @@ export async function perform(label: string, path: string, fields: Record<string
   return true;
 }
 
-function rollback({ change, origin, page: from }: Queued) {
+function rollback({ change, origin, page: from, before }: Queued) {
   if (from !== page) {
     return;
   }
@@ -197,9 +204,9 @@ function rollback({ change, origin, page: from }: Queued) {
   const redo = stacks.get().redo.filter((other) => other !== change);
   stacks.set(
     origin === 'edit'
-      ? { undo, redo }
+      ? { undo, redo: stacks.get().undo.at(-1) === change ? before.redo : redo }
       : origin === 'undo'
-        ? { undo: [...undo, change], redo }
+        ? { undo: undo.toSpliced(before.undo.length - 1, 0, change), redo }
         : { undo, redo: [...redo, change] },
   );
 }
@@ -224,7 +231,9 @@ async function run() {
             : undefined;
       if (path && entry.page === page) {
         page = path.split('?')[0];
+        hop = page;
         await session!.navigate(path);
+        hop = null;
       } else {
         await session!.revalidate();
       }
@@ -242,21 +251,23 @@ async function run() {
   }
 }
 
-function enqueue(entry: Omit<Queued, 'id' | 'page'>) {
+function enqueue(entry: Pick<Queued, 'change' | 'origin'>) {
   for (const snapshot of beforeChange) {
     snapshot();
   }
-  const { undo, redo } = stacks.get();
-  const key = entry.origin === 'edit' && slot(entry.change);
-  const waiting =
-    key &&
-    queue
-      .slice(1)
-      .find(
-        (queued) =>
-          queued.origin === 'edit' && slot(queued.change) === key && undo.at(-1) === queued.change,
-      );
-  if (waiting && 'patch' in waiting.change && 'patch' in entry.change) {
+  const before = stacks.get();
+  const { undo, redo } = before;
+  const from = leaving?.from ?? page;
+  const waiting = queue.slice(1).at(-1);
+  if (
+    from === page &&
+    entry.origin === 'edit' &&
+    waiting?.origin === 'edit' &&
+    slot(waiting.change) === slot(entry.change) &&
+    undo.at(-1) === waiting.change &&
+    'patch' in waiting.change &&
+    'patch' in entry.change
+  ) {
     const { patch } = entry.change;
     waiting.change = { ...entry.change, inverse: waiting.change.inverse };
     stacks.set({ undo: [...undo.slice(0, -1), waiting.change], redo });
@@ -270,13 +281,15 @@ function enqueue(entry: Omit<Queued, 'id' | 'page'>) {
   if (patch && JSON.stringify(pendingEdits.get().at(-1)?.patch) === JSON.stringify(patch)) {
     return;
   }
-  stacks.set(
-    entry.origin === 'edit'
-      ? { undo: [...undo, change].slice(-50), redo: [] }
-      : entry.origin === 'undo'
-        ? { undo: undo.slice(0, -1), redo: [...redo, change] }
-        : { undo: [...undo, change], redo: redo.slice(0, -1) },
-  );
+  if (from === page) {
+    stacks.set(
+      entry.origin === 'edit'
+        ? { undo: [...undo, change].slice(-50), redo: [] }
+        : entry.origin === 'undo'
+          ? { undo: undo.slice(0, -1), redo: [...redo, change] }
+          : { undo: [...undo, change], redo: redo.slice(0, -1) },
+    );
+  }
   const id = nextId++;
   pendingEdits.set([
     ...pendingEdits
@@ -290,7 +303,7 @@ function enqueue(entry: Omit<Queued, 'id' | 'page'>) {
     ...shown(entry).map((patch) => ({ id, patch })),
   ]);
   begin();
-  queue.push({ ...entry, id, page });
+  queue.push({ ...entry, id, page: from, before });
   if (queue.length === 1) {
     void run();
   }
