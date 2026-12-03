@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { defaults, fill, problem, SETTINGS } from '../app/settings.ts';
+import { defaults, fill, problem, publicSettings, SETTINGS } from '../app/settings.ts';
 import { createSettings, SettingRefused } from './settings.ts';
 import { accentsFor } from './snapshot.ts';
 import { memoryDatabase, recordingBus } from './testing.ts';
@@ -143,6 +143,39 @@ describe('migration 010', () => {
         .map((row) => `${row.kind as string} ${row.key as string}`),
       ['profile site.motion', 'settings home.rail', 'settings site.nav'],
     );
+  });
+});
+
+describe('public settings', () => {
+  it('leaves out every email setting and keeps the rest', () => {
+    const sent = publicSettings(defaults(), '');
+    assert.deepEqual(
+      Object.keys(sent),
+      Object.keys(defaults()).filter((key) => !key.startsWith('email.')),
+    );
+    assert.equal(sent['site.name'], 'Project Graphite');
+    assert.doesNotMatch(JSON.stringify(sent), /"email\.|\{\{/);
+  });
+
+  it('gives each slice only the keys under its prefix and never an email setting', () => {
+    for (const prefix of ['site.', 'home.', 'blog.', 'blog.project.', 'messages.', 'subscribe.']) {
+      const sent = publicSettings(defaults(), prefix);
+      assert.ok(Object.keys(sent).length > 0, prefix);
+      assert.ok(
+        Object.keys(sent).every((key) => key.startsWith(prefix)),
+        prefix,
+      );
+      assert.doesNotMatch(JSON.stringify(sent), /"email\.|\{\{/, prefix);
+    }
+    assert.deepEqual(publicSettings(defaults(), 'email.'), {});
+  });
+
+  it('gives the shell the site name, the footer and the navigation', () => {
+    assert.deepEqual(Object.keys(publicSettings(defaults(), 'site.')).sort(), [
+      'site.footer',
+      'site.name',
+      'site.nav',
+    ]);
   });
 });
 
