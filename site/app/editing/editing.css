@@ -47,7 +47,7 @@ span[data-edit-text] {
   top: auto;
   bottom: calc(100% + 0.25rem);
 }
-.frame-nav:has(> .arrange) {
+.frame-nav:has(> .frame-links > .arrange) {
   column-gap: 0.5rem;
 }
 .arrange[data-layout='inline'] {
