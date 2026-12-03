@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from './icons';
 import {
   aliasProblem,
@@ -95,10 +95,20 @@ const EMPTY: Partial<Record<BlockType, string>> = {
 type BlockOf<Type extends BlockType> = Extract<Block, { type: Type }>;
 
 function Stack({ block, editor }: { block: BlockOf<'stack'>; editor: ProfileEditor }) {
+  const list = useRef<HTMLDListElement>(null);
+  const refocus = useRef<number | null>(null);
   const groups = (next: BlockOf<'stack'>['groups'], label: string) =>
     editor.block({ ...block, groups: next }, label);
+  useLayoutEffect(() => {
+    if (refocus.current !== null) {
+      list.current
+        ?.querySelectorAll<HTMLElement>(':scope > div > dt > [data-edit-text]')
+        [refocus.current]?.focus();
+      refocus.current = null;
+    }
+  }, [block.groups.length]);
   return (
-    <dl className="stack">
+    <dl ref={list} className="stack">
       {block.groups.map((group, index) => (
         <div key={`${index} ${group.group}`}>
           <dt>
@@ -106,12 +116,13 @@ function Stack({ block, editor }: { block: BlockOf<'stack'>; editor: ProfileEdit
               value={group.group}
               label={`Stack group ${index + 1}`}
               max={30}
-              emptied={() =>
+              emptied={() => {
+                refocus.current = Math.max(index - 1, 0);
                 groups(
                   block.groups.filter((_, at) => at !== index),
                   `${group.group} removed`,
-                )
-              }
+                );
+              }}
               save={(next) =>
                 groups(
                   next === ''

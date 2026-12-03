@@ -39,7 +39,6 @@ interface ArrangeProps {
 
 interface Drag {
   id: string;
-  from: number;
   to: number;
   x: number;
   y: number;
@@ -115,6 +114,10 @@ export function Arrange({
         node.querySelector<HTMLElement>('.arrange-grip')?.focus();
       }
     }
+    if (refocus.current !== null) {
+      refocus.current = null;
+      list.current?.querySelector<HTMLElement>('button')?.focus();
+    }
   }, [order]);
 
   const say = (what: string) => {
@@ -140,6 +143,7 @@ export function Arrange({
     if (!state) {
       return;
     }
+    const from = nodes().findIndex((node) => node.dataset.arrangeItem === state.id);
     const rects = nodes().map((node) => node.getBoundingClientRect());
     const found = rects.findIndex((rect) =>
       layout === 'block'
@@ -156,7 +160,7 @@ export function Arrange({
     }
     const last = state.to === rects.length;
     const rect = rects[last ? rects.length - 1 : state.to];
-    line.hidden = state.to === state.from || state.to === state.from + 1 || !rect;
+    line.hidden = state.to === from || state.to === from + 1 || !rect;
     if (line.hidden) {
       return;
     }
@@ -228,7 +232,6 @@ export function Arrange({
       event.currentTarget.setPointerCapture(event.pointerId);
       drag.current = {
         id: item.id,
-        from: index,
         to: index,
         x: event.clientX,
         y: event.clientY,
@@ -255,9 +258,13 @@ export function Arrange({
     },
     onPointerUp() {
       const state = drag.current;
-      stop();
       if (state?.active) {
-        shift(state.from, state.to > state.from ? state.to - 1 : state.to);
+        place();
+      }
+      stop();
+      const from = items.findIndex((entry) => entry.id === state?.id);
+      if (state?.active && from !== -1) {
+        shift(from, state.to > from ? state.to - 1 : state.to);
       }
     },
     onPointerCancel: stop,
@@ -331,7 +338,10 @@ export function Arrange({
                   className="arrange-remove"
                   aria-label={`Remove ${item.label}`}
                   title="Remove"
-                  onClick={() => remove(item.id, say(`${item.label} removed`))}
+                  onClick={() => {
+                    refocus.current = (items[index + 1] ?? items[index - 1])?.id ?? '';
+                    remove(item.id, say(`${item.label} removed`));
+                  }}
                 >
                   <Icon name="close" />
                 </button>
