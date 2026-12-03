@@ -148,6 +148,10 @@
   border-radius: var(--radius-card);
   background: var(--color-paper);
 }
+.mail-window,
+.mail-window [data-edit-text] {
+  overflow-wrap: anywhere;
+}
 .mail-bar,
 .mail-foot {
   display: flex;
