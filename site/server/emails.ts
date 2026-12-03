@@ -1,4 +1,4 @@
-import { fill, type KeyOfKind, type Values } from '../app/settings.ts';
+import { EMAIL_VARIABLES, fill, type KeyOfKind, type Values } from '../app/settings.ts';
 import { escapeXml as escape } from './feeds.ts';
 
 export interface EmailLinks {
@@ -162,9 +162,13 @@ function heading(html: string, below: number) {
 
 type Template = Extract<KeyOfKind<'text'>, `email.${string}.${string}` | 'email.footer'>;
 type Region = (key: Template, values: Record<string, string>) => string;
+type Supplied<Kind extends keyof typeof EMAIL_VARIABLES> = Record<
+  (typeof EMAIL_VARIABLES)[Kind][number],
+  string
+>;
 
 function compose(input: EmailInput, settings: Values, site: EmailSite, region: Region) {
-  const common = { site: site.name, what: input.what };
+  const common = { site: site.name, what: input.what } satisfies Supplied<'footer'>;
   const footerLine = fill(settings['email.footer'], common);
   const footer =
     input.kind === 'confirm'
@@ -176,7 +180,7 @@ function compose(input: EmailInput, settings: Values, site: EmailSite, region: R
       const intro = fill(settings['email.confirm.body'], common);
       return {
         subject,
-        values: common,
+        values: common satisfies Supplied<'confirm'>,
         accent: PALETTE.live,
         footer,
         body: `${heading(region('email.confirm.subject', common), 16)}${paragraph(region('email.confirm.body', common))}${button('Confirm', input.confirmUrl, PALETTE.live)}`,
@@ -210,7 +214,7 @@ function compose(input: EmailInput, settings: Values, site: EmailSite, region: R
         title: input.post.title,
         author: input.post.author.name,
         about: input.post.project ? ` about ${input.post.project.name}` : '',
-      };
+      } satisfies Supplied<'post'>;
       return {
         subject: fill(settings['email.post.subject'], values),
         values,
@@ -233,7 +237,7 @@ function compose(input: EmailInput, settings: Values, site: EmailSite, region: R
         ...common,
         count: String(input.posts.length),
         posts: input.posts.length === 1 ? 'post' : 'posts',
-      };
+      } satisfies Supplied<'digest'>;
       const subject = fill(settings['email.digest.subject'], values);
       return {
         subject,

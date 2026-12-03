@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { defaults } from '../app/settings.ts';
+import { defaults, SETTINGS, type KeyOfKind } from '../app/settings.ts';
 import type { Directory } from '../app/types.ts';
 import { createJobs } from './jobs.ts';
 import type { Outgoing } from './mail.ts';
@@ -363,5 +363,27 @@ describe('previews', () => {
     assert.doesNotMatch(post.body, /<!DOCTYPE|\{\{/);
     assert.equal(post.values.site, 'Project Graphite');
     assert.match(post.body, /data-values="\{&quot;site&quot;:&quot;Project Graphite&quot;/);
+  });
+
+  it('lets each template use exactly the variables its email supplies', () => {
+    const { subscribers } = setup();
+    const allowed = (key: string) => [...SETTINGS[key as KeyOfKind<'text'>].variables].sort();
+    for (const kind of ['confirm', 'post', 'digest'] as const) {
+      const preview = subscribers.preview(kind);
+      assert.deepEqual(Object.keys(preview.values).sort(), allowed(`email.${kind}.subject`), kind);
+      for (const [, key, values] of preview.body.matchAll(
+        /data-slot="([^"]+)" data-values="([^"]+)"/g,
+      )) {
+        const supplied = JSON.parse(
+          values
+            .replace(/&quot;/g, '"')
+            .replace(/&apos;/g, "'")
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&amp;/g, '&'),
+        ) as Record<string, string>;
+        assert.deepEqual(Object.keys(supplied).sort(), allowed(key), key);
+      }
+    }
   });
 });

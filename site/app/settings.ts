@@ -36,6 +36,13 @@ export const WEEKDAYS = [
   'sunday',
 ] as const;
 
+export const EMAIL_VARIABLES = {
+  confirm: ['site', 'what'],
+  post: ['title', 'author', 'about', 'site', 'what'],
+  digest: ['count', 'posts', 'site', 'what'],
+  footer: ['site', 'what'],
+} as const;
+
 export const SETTINGS = {
   ...SITE_SETTINGS,
   'email.from.name': text('Sender name', 'Project Graphite', 60),
@@ -47,42 +54,43 @@ export const SETTINGS = {
     'Confirmation subject',
     'Confirm your subscription to {{site}}',
     120,
-    ['site', 'what'],
+    EMAIL_VARIABLES.confirm,
   ),
   'email.confirm.body': template(
     'Confirmation introduction',
     'One click and you will get {{what}} from {{site}}. If this was not you, ignore this email and nothing happens.',
     400,
-    ['site', 'what'],
+    EMAIL_VARIABLES.confirm,
   ),
-  'email.post.subject': template('New post subject', '{{author}} published: {{title}}', 120, [
-    'title',
-    'author',
-    'site',
-  ]),
+  'email.post.subject': template(
+    'New post subject',
+    '{{author}} published: {{title}}',
+    120,
+    EMAIL_VARIABLES.post,
+  ),
   'email.post.body': template(
     'New post introduction',
     '{{author}} just published a new post{{about}}.',
     400,
-    ['title', 'author', 'about', 'site'],
+    EMAIL_VARIABLES.post,
   ),
   'email.digest.subject': template(
     'Digest subject',
     'This week on {{site}}: {{count}} new {{posts}}',
     120,
-    ['count', 'posts', 'site'],
+    EMAIL_VARIABLES.digest,
   ),
   'email.digest.body': template(
     'Digest introduction',
     'What the members wrote this week, in one place.',
     400,
-    ['count', 'posts', 'site'],
+    EMAIL_VARIABLES.digest,
   ),
   'email.footer': template(
     'Email footer',
     'You get this because you subscribed to {{what}} at {{site}}.',
     200,
-    ['site', 'what'],
+    EMAIL_VARIABLES.footer,
   ),
 } satisfies Record<string, Setting>;
 
