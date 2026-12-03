@@ -31,7 +31,7 @@ function setup() {
       }),
       documentName,
       token: 'csrf',
-    });
+    } as never);
   return { db, posts, collab, authenticate };
 }
 
