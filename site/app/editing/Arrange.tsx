@@ -288,92 +288,94 @@ export function Arrange({
   const moving = items.find((item) => item.id === dragging);
 
   return (
-    <div
-      ref={list}
-      className="arrange"
-      role="list"
-      aria-label={label}
-      data-layout={layout}
-      data-edit-target={target}
-    >
-      {items.map((item, index) => (
-        <Fragment key={item.id}>
-          {between?.(index)}
-          <div
-            role="listitem"
-            className="arrange-item"
-            data-arrange-item={item.id}
-            data-off={item.hidden || undefined}
-            data-dragging={dragging === item.id || undefined}
-          >
-            <span className="arrange-tools">
-              <button
-                type="button"
-                className="arrange-grip"
-                aria-label={`Move ${item.label}`}
-                aria-describedby={hint}
-                title="Drag to move"
-                {...grip(item, index)}
-              >
-                <Icon name="drag" />
-              </button>
-              {item.tools}
-              {toggle && (
+    <>
+      <div
+        ref={list}
+        className="arrange"
+        role="list"
+        aria-label={label}
+        data-layout={layout}
+        data-edit-target={target}
+      >
+        {items.map((item, index) => (
+          <Fragment key={item.id}>
+            {between?.(index)}
+            <div
+              role="listitem"
+              className="arrange-item"
+              data-arrange-item={item.id}
+              data-off={item.hidden || undefined}
+              data-dragging={dragging === item.id || undefined}
+            >
+              <span className="arrange-tools">
                 <button
                   type="button"
-                  className="arrange-eye"
-                  aria-pressed={Boolean(item.hidden)}
-                  aria-label={`Hide ${item.label}`}
-                  title={item.hidden ? 'Show' : 'Hide'}
-                  onClick={() =>
-                    toggle(item.id, say(`${item.label} ${item.hidden ? 'shown' : 'hidden'}`))
-                  }
+                  className="arrange-grip"
+                  aria-label={`Move ${item.label}`}
+                  aria-describedby={hint}
+                  title="Drag to move"
+                  {...grip(item, index)}
                 >
-                  <Icon name={item.hidden ? 'eyeOff' : 'eye'} />
+                  <Icon name="drag" />
                 </button>
-              )}
-              {remove && (
-                <button
-                  type="button"
-                  className="arrange-remove"
-                  aria-label={`Remove ${item.label}`}
-                  title="Remove"
-                  onClick={() => {
-                    refocus.current = (items[index + 1] ?? items[index - 1])?.id ?? '';
-                    remove(item.id, say(`${item.label} removed`));
-                  }}
-                >
-                  <Icon name="close" />
-                </button>
-              )}
-            </span>
-            <div className="arrange-body" inert={inert}>
-              {item.node || (
-                <span className="arrange-empty">{item.label}, nothing to show yet</span>
-              )}
+                {item.tools}
+                {toggle && (
+                  <button
+                    type="button"
+                    className="arrange-eye"
+                    aria-pressed={Boolean(item.hidden)}
+                    aria-label={`Hide ${item.label}`}
+                    title={item.hidden ? 'Show' : 'Hide'}
+                    onClick={() =>
+                      toggle(item.id, say(`${item.label} ${item.hidden ? 'shown' : 'hidden'}`))
+                    }
+                  >
+                    <Icon name={item.hidden ? 'eyeOff' : 'eye'} />
+                  </button>
+                )}
+                {remove && (
+                  <button
+                    type="button"
+                    className="arrange-remove"
+                    aria-label={`Remove ${item.label}`}
+                    title="Remove"
+                    onClick={() => {
+                      refocus.current = (items[index + 1] ?? items[index - 1])?.id ?? '';
+                      remove(item.id, say(`${item.label} removed`));
+                    }}
+                  >
+                    <Icon name="close" />
+                  </button>
+                )}
+              </span>
+              <div className="arrange-body" inert={inert}>
+                {item.node || (
+                  <span className="arrange-empty">{item.label}, nothing to show yet</span>
+                )}
+              </div>
             </div>
-          </div>
-        </Fragment>
-      ))}
-      {between?.(items.length)}
-      <span id={hint} hidden>
-        Drag, or press the arrow keys, to move it.
-      </span>
+          </Fragment>
+        ))}
+        {between?.(items.length)}
+        <span id={hint} hidden>
+          Drag, or press the arrow keys, to move it.
+        </span>
+        {moving &&
+          createPortal(
+            <>
+              <div ref={ghost} className="arrange-ghost" aria-hidden="true">
+                <Icon name="drag" />
+                {moving.label}
+              </div>
+              <div ref={marker} className="arrange-marker" aria-hidden="true" hidden />
+            </>,
+            document.body,
+          )}
+      </div>
       <span className="arrange-said" role="status">
         {said}
       </span>
-      {moving &&
-        createPortal(
-          <>
-            <div ref={ghost} className="arrange-ghost" aria-hidden="true">
-              <Icon name="drag" />
-              {moving.label}
-            </div>
-            <div ref={marker} className="arrange-marker" aria-hidden="true" hidden />
-          </>,
-          document.body,
-        )}
-    </div>
+    </>
   );
 }
 
