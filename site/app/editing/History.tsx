@@ -19,6 +19,7 @@ function labelOf(target: EditTarget) {
 export function History() {
   const [versions, setVersions] = useState<EditVersion[] | null>(null);
   const { id, trigger, panel } = usePopover<HTMLDivElement>(async (opened) => {
+    setVersions(null);
     const targets = new Set(
       [...document.querySelectorAll<HTMLElement>('[data-edit-target]')].map(
         (node) => node.dataset.editTarget!,
