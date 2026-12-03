@@ -1,3 +1,4 @@
+import { NO_NOTES } from '../app/model.ts';
 import type { ChangeType, ReleaseChange, ReleaseGroup } from '../app/types.ts';
 import { CHANGE_TYPES, classify, compareVersions, parseTag } from '../scripts/rules.mjs';
 import type { Bus } from './bus.ts';
@@ -114,7 +115,7 @@ export async function recordRelease(
       (previous?.tag as string | undefined) ?? null,
       release.published_at.slice(0, 10),
       release.name && release.name !== release.tag_name ? release.name : null,
-      groups.length > 0 ? null : 'No user-facing changes.',
+      groups.length > 0 ? null : NO_NOTES,
       JSON.stringify(groups),
     );
   if (changes > 0) {

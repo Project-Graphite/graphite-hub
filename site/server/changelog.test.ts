@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { hasNotes } from '../app/model.ts';
+import type { Release } from '../app/types.ts';
 import { groupNotes, importChangelog, projectForTag, recordRelease } from './changelog.ts';
 import type { RegistryEntry } from './registry.ts';
 import { memoryDatabase, recordingBus } from './testing.ts';
@@ -104,5 +106,24 @@ describe('changelog', () => {
     );
     assert.equal(rows[1].title, null);
     assert.equal(recorded.filter((event) => event.kind === 'release').length, 1);
+  });
+
+  it('records a release without notes as one the site shows without notes', async () => {
+    const db = memoryDatabase();
+    const { bus } = recordingBus();
+    await importChangelog(db, bus, entries);
+    await recordRelease(db, bus, entries, 'project-graphite/strata', {
+      tag_name: 'v1.3.0',
+      name: 'v1.3.0',
+      body: '',
+      draft: false,
+      prerelease: false,
+      published_at: new Date(Date.now() + 60_000).toISOString(),
+    });
+
+    const releases = db
+      .prepare("SELECT summary FROM releases WHERE project = 'strata' ORDER BY version")
+      .all() as unknown as Release[];
+    assert.deepEqual(releases.map(hasNotes), [true, false]);
   });
 });

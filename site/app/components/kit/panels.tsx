@@ -73,6 +73,7 @@ export function ChangelogPanel({
       <ol className="releases">
         {releases.map((release) => {
           const project = projectOf(release);
+          const line = releaseLine(release, project?.name ?? release.project);
           return (
             <li key={release.id}>
               <Link to={project ? `${changelogPath(project)}#${release.id}` : '/changelog'}>
@@ -81,9 +82,7 @@ export function ChangelogPanel({
                   <strong>v{release.version}</strong>
                   <time dateTime={release.date}>{day(release.date)}</time>
                 </span>
-                <span className="line">
-                  {releaseLine(release, project?.name ?? release.project)}
-                </span>
+                {line && <span className="line">{line}</span>}
               </Link>
             </li>
           );

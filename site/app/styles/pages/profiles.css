@@ -329,6 +329,20 @@
   display: flex;
   gap: 1rem;
 }
+.log-entry.compact {
+  padding-block: 0.85rem;
+}
+.log-entry.compact .head {
+  align-items: center;
+}
+.log-entry.compact .project {
+  margin-bottom: 0;
+}
+.log-entry.compact .when {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
 
 .study {
   display: grid;
