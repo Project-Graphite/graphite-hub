@@ -756,7 +756,12 @@ export function memberParts(
             options={ACCENTS}
             choose={(accent) => editor.fields({ accent }, 'Accent')}
             render={(colour) => (
-              <i className="swatch-dot" style={{ '--swatch': colour } as CSSProperties} />
+              <i
+                className="swatch-dot"
+                role="img"
+                aria-label={`Accent ${colour}`}
+                style={{ '--swatch': colour } as CSSProperties}
+              />
             )}
           />
         }
