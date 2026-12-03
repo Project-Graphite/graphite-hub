@@ -61,6 +61,8 @@ export const UPLOAD_LIMIT = 5 * 1024 * 1024;
 
 export const UPLOAD_BODY_LIMIT = UPLOAD_LIMIT + 65_536;
 
+export const UPLOAD_TOO_LARGE = 'Images are up to 5 MB.';
+
 export class Refused extends Error {
   override name = 'Refused';
 }

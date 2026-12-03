@@ -2,7 +2,7 @@ import { data } from 'react-router';
 import type { Route } from './+types/edit';
 import { hubContext, type Hub } from '../context';
 import { checkedForm } from '../pages/blog';
-import { isUploadKind, UPLOAD_BODY_LIMIT } from '../profile';
+import { isUploadKind, UPLOAD_BODY_LIMIT, UPLOAD_TOO_LARGE } from '../profile';
 
 function parsed(value: FormDataEntryValue | null): unknown {
   try {
@@ -48,7 +48,7 @@ export async function action({ context, pattern, request }: Route.ActionArgs) {
     throw data(null, { status: 404 });
   }
   if (Number(request.headers.get('content-length') ?? 0) > UPLOAD_BODY_LIMIT) {
-    return data({ ok: false, error: 'Images are up to 5 MB.' }, { status: 413 });
+    return data({ ok: false, error: UPLOAD_TOO_LARGE }, { status: 413 });
   }
   const result = await run(hub, pattern, await checkedForm(hub, request));
   if (!result) {

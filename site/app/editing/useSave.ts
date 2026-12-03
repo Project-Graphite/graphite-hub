@@ -1,6 +1,6 @@
 import { createStore, useStore } from '../live';
 import { problem, SETTINGS, type SettingKey, type Values } from '../settings';
-import type { UploadKind } from '../profile';
+import { UPLOAD_LIMIT, UPLOAD_TOO_LARGE, type UploadKind } from '../profile';
 import type { EditPatch, EditResult, EditTarget } from './contract';
 import { pendingEdits, saveStatus as status, useSetting, type SaveStatus } from './EditProvider';
 
@@ -141,6 +141,10 @@ function send(entry: Queued) {
 }
 
 export async function upload(target: EditTarget, kind: UploadKind, file: Blob) {
+  if (file.size > UPLOAD_LIMIT) {
+    refuse(UPLOAD_TOO_LARGE);
+    return null;
+  }
   begin();
   sending++;
   const result = await post('/edit/upload', { target: targetOf(target), kind, file });

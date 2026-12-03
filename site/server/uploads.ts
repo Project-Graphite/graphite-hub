@@ -2,7 +2,13 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
-import { Refused, UPLOAD_LIMIT, UPLOAD_WIDTHS, type UploadKind } from '../app/profile.ts';
+import {
+  Refused,
+  UPLOAD_LIMIT,
+  UPLOAD_TOO_LARGE,
+  UPLOAD_WIDTHS,
+  type UploadKind,
+} from '../app/profile.ts';
 import type { Database } from './db.ts';
 
 const FORMATS = new Set(['jpeg', 'png', 'webp', 'gif']);
@@ -15,7 +21,7 @@ export function createUploads(
   return {
     async store(owner: string, kind: UploadKind, file: Blob) {
       if (file.size === 0 || file.size > UPLOAD_LIMIT) {
-        throw new Refused('Images are up to 5 MB.');
+        throw new Refused(UPLOAD_TOO_LARGE);
       }
       const input = Buffer.from(await file.arrayBuffer());
       const metadata = await sharp(input)
