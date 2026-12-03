@@ -101,7 +101,7 @@ export default function Shell({ children }: { children: ReactNode }) {
 
         <footer className="frame-footer">
           <div className="shell footer-grid">
-            {pathname !== '/subscribe' && (
+            {pathname === '/blog' && (
               <div className="footer-subscribe">
                 <span className="footer-lead">new writing, by email</span>
                 <SubscribeForm scope={{ kind: 'all' }} cadence="each" compact />
