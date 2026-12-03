@@ -56,4 +56,12 @@ describe('uploads', () => {
     const limited = createUploads(memoryDatabase(), directory, async () => false);
     await assert.rejects(limited.store('amrmscll', 'cover', await jpeg(10, 10)), /20 uploads/);
   });
+
+  it('refuses an image over 50 megapixels before decoding it', async () => {
+    const uploads = createUploads(memoryDatabase(), directory, async () => true);
+    await assert.rejects(
+      uploads.store('amrmscll', 'cover', await jpeg(8000, 6251)),
+      /50 megapixels/,
+    );
+  });
 });

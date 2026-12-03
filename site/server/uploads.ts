@@ -24,6 +24,9 @@ export function createUploads(
       if (!metadata?.format || !FORMATS.has(metadata.format)) {
         throw new Refused('Upload a JPEG, PNG, WebP or GIF image.');
       }
+      if (metadata.width * metadata.height > 50_000_000) {
+        throw new Refused('Images are up to 50 megapixels.');
+      }
       if (!(await allow(owner))) {
         throw new Refused('That is 20 uploads this hour; try again later.');
       }
