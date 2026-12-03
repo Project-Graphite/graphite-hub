@@ -168,20 +168,19 @@ export async function perform(label: string, path: string, fields: Record<string
   return true;
 }
 
-function record({ change, origin, page: from }: Queued, saved: boolean) {
+function rollback({ change, origin, page: from }: Queued) {
   if (from !== page) {
     return;
   }
-  const { undo, redo } = stacks.get();
-  if (origin === 'edit') {
-    if (saved) {
-      stacks.set({ undo: [...undo, change].slice(-50), redo: [] });
-    }
-  } else if ((origin === 'undo') === saved) {
-    stacks.set({ undo, redo: [...redo, change] });
-  } else {
-    stacks.set({ undo: [...undo, change], redo });
-  }
+  const undo = stacks.get().undo.filter((other) => other !== change);
+  const redo = stacks.get().redo.filter((other) => other !== change);
+  stacks.set(
+    origin === 'edit'
+      ? { undo, redo }
+      : origin === 'undo'
+        ? { undo: [...undo, change], redo }
+        : { undo, redo: [...redo, change] },
+  );
 }
 
 async function run() {
@@ -189,25 +188,28 @@ async function run() {
     const [entry] = queue;
     status.set({ state: 'saving' });
     const result = await send(entry);
-    record(entry, result.ok);
+    const dropped =
+      !result.ok && entry.origin === 'edit'
+        ? queue.filter((queued) => queued !== entry && queued.change === entry.change)
+        : [];
     if (result.ok) {
       const { change, origin } = entry;
       settled = { state: 'saved', label: change.label, origin };
-      if ('moves' in change && change.moves) {
+      if ('moves' in change && change.moves && entry.page === page) {
         const path = change.moves[origin === 'undo' ? 1 : 0];
-        if (entry.page === page) {
-          page = path.split('?')[0];
-        }
+        page = path.split('?')[0];
         await session!.navigate(path);
       } else {
         await session!.revalidate();
       }
     } else {
       refusal = result.error;
+      rollback(entry);
     }
-    queue.shift();
+    queue.splice(0, queue.length, ...queue.slice(1).filter((queued) => !dropped.includes(queued)));
+    const done = [entry, ...dropped].map((queued) => queued.id);
     setTimeout(
-      () => pendingEdits.set(pendingEdits.get().filter((edit) => edit.id !== entry.id)),
+      () => pendingEdits.set(pendingEdits.get().filter((edit) => !done.includes(edit.id))),
       result.ok ? 1000 : 0,
     );
     settle();
@@ -218,12 +220,20 @@ function enqueue(entry: Omit<Queued, 'id' | 'page'>) {
   for (const snapshot of beforeChange) {
     snapshot();
   }
+  const { undo, redo } = stacks.get();
   const key = entry.origin === 'edit' && slot(entry.change);
   const waiting =
-    key && queue.slice(1).find((queued) => queued.origin === 'edit' && slot(queued.change) === key);
+    key &&
+    queue
+      .slice(1)
+      .find(
+        (queued) =>
+          queued.origin === 'edit' && slot(queued.change) === key && undo.at(-1) === queued.change,
+      );
   if (waiting && 'patch' in waiting.change && 'patch' in entry.change) {
     const { patch } = entry.change;
     waiting.change = { ...entry.change, inverse: waiting.change.inverse };
+    stacks.set({ undo: [...undo.slice(0, -1), waiting.change], redo });
     pendingEdits.set(
       pendingEdits.get().map((edit) => (edit.id === waiting.id ? { ...edit, patch } : edit)),
     );
@@ -234,6 +244,13 @@ function enqueue(entry: Omit<Queued, 'id' | 'page'>) {
   if (patch && JSON.stringify(pendingEdits.get().at(-1)?.patch) === JSON.stringify(patch)) {
     return;
   }
+  stacks.set(
+    entry.origin === 'edit'
+      ? { undo: [...undo, change].slice(-50), redo: [] }
+      : entry.origin === 'undo'
+        ? { undo: undo.slice(0, -1), redo: [...redo, change] }
+        : { undo: [...undo, change], redo: redo.slice(0, -1) },
+  );
   const id = nextId++;
   pendingEdits.set([
     ...pendingEdits
@@ -267,10 +284,8 @@ export function commit(change: Change) {
 }
 
 export function step(from: 'undo' | 'redo') {
-  const current = stacks.get();
-  const change = current[from].at(-1);
+  const change = stacks.get()[from].at(-1);
   if (change) {
-    stacks.set({ ...current, [from]: current[from].slice(0, -1) });
     enqueue({ change, origin: from });
   }
 }
