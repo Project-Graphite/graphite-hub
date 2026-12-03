@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useLocation, useNavigate, useRevalidator } from 'react-router';
+import { useLocation, useNavigate, useNavigation, useRevalidator } from 'react-router';
 import { Icon } from './icons';
 import { useRoot } from '../hub';
 import { typing, useEditToggle } from './EditProvider';
@@ -30,6 +30,7 @@ export function EditBar({
   const { revalidate } = useRevalidator();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const heading = useNavigation().location?.pathname ?? pathname;
   useEffect(() => {
     open({
       csrf,
@@ -39,7 +40,7 @@ export function EditBar({
     });
   }, [csrf, revalidate, navigate]);
   useEffect(clear, []);
-  useEffect(() => visit(pathname), [pathname]);
+  useEffect(() => visit(heading), [heading]);
   useEffect(() => {
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
