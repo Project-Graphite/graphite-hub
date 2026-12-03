@@ -32,17 +32,15 @@ export interface Failure {
 }
 
 export function classify(error: unknown): Failure {
-  const { code, responseCode, permanent, message } = (error ?? {}) as {
+  const { code, responseCode, message } = (error ?? {}) as {
     code?: unknown;
     responseCode?: unknown;
-    permanent?: unknown;
     message?: unknown;
   };
   const status = typeof responseCode === 'number' ? responseCode : 0;
-  const hard = status >= 500 || permanent === true;
   return {
     bounce: code === 'EENVELOPE' && status >= 500,
-    permanent: hard,
+    permanent: status >= 500,
     message: typeof message === 'string' ? message.slice(0, 300) : String(error).slice(0, 300),
   };
 }
@@ -107,9 +105,13 @@ export function createSends(
     const at = new Date(now).toISOString();
     const attempts = send.attempts + 1;
     db.prepare('UPDATE sends SET attempts = ? WHERE id = ?').run(attempts, send.id);
-    const message = await deps.compose(send).catch((error: unknown) => {
-      throw Object.assign(new Error(classify(error).message), { permanent: true });
-    });
+    let message: Outgoing | null;
+    try {
+      message = await deps.compose(send);
+    } catch (error) {
+      finish(send.id, 'failed', classify(error).message, at);
+      return 'failed';
+    }
     if (!message) {
       finish(send.id, 'failed', 'nothing to send', at);
       return 'failed';

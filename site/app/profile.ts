@@ -59,6 +59,8 @@ export type UploadKind = keyof typeof UPLOAD_WIDTHS;
 
 export const UPLOAD_LIMIT = 5 * 1024 * 1024;
 
+export const UPLOAD_BODY_LIMIT = UPLOAD_LIMIT + 65_536;
+
 export class Refused extends Error {
   override name = 'Refused';
 }

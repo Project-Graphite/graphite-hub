@@ -164,6 +164,12 @@ describe('sign-in helpers', () => {
     assert.ok(!sameOrigin(request({ origin: 'https://evil.example' })));
     assert.ok(!sameOrigin(request({})));
   });
+
+  it('skips a cookie that does not decode and keeps the rest', () => {
+    assert.deepEqual(cookies(request({ cookie: 'tracker=50%; hub_session=abc%3D' })), {
+      hub_session: 'abc=',
+    });
+  });
 });
 
 describe('clientAddress', () => {
@@ -191,6 +197,15 @@ describe('clientAddress', () => {
       ),
       '203.0.113.9',
     );
+  });
+
+  it("trusts Cloudflare's published ranges before any refresh has answered", () => {
+    for (const edge of ['104.16.0.1', '162.159.1.1', '2a06:98c0::1']) {
+      assert.equal(
+        clientAddress(request({ 'x-forwarded-for': edge, 'cf-connecting-ip': '198.51.100.4' })),
+        '198.51.100.4',
+      );
+    }
   });
 
   it('uses the socket address for direct internal calls', () => {

@@ -216,7 +216,13 @@ export function createPosts(
       topic: 'posts',
       key: id,
       kind: 'post',
-      public: true,
+      public: Boolean(
+        db
+          .prepare(
+            'SELECT 1 FROM members m LEFT JOIN profiles p USING (handle) WHERE m.handle = ? AND m.left_at IS NULL AND coalesce(p.listed, 1) = 1',
+          )
+          .get(post.author),
+      ),
       actor: by,
       summary: `${post.author} published “${post.title}”`,
       detail: {
@@ -334,6 +340,17 @@ export function createPosts(
     async publishDue(id: string) {
       if (read(id)?.status === 'scheduled') {
         await publish(id, 'schedule');
+      }
+    },
+
+    rearmScheduled() {
+      for (const row of db
+        .prepare(
+          `SELECT id, publish_at FROM posts WHERE status = 'scheduled' AND NOT EXISTS (
+             SELECT 1 FROM jobs WHERE kind = ? AND ref = posts.id AND done_at IS NULL)`,
+        )
+        .all(PUBLISH_JOB)) {
+        jobs.add(PUBLISH_JOB, row.id as string, row.publish_at as string);
       }
     },
 

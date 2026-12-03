@@ -39,7 +39,13 @@ export function validateEntries(schema: object, files: { name: string; text: str
   const entries: RegistryEntry[] = [];
   const problems: string[] = [];
   for (const { name, text } of files) {
-    const entry: unknown = parse(text);
+    let entry: unknown;
+    try {
+      entry = parse(text);
+    } catch (error) {
+      problems.push(`projects/${name}: ${(error as Error).message}`);
+      continue;
+    }
     if (!valid(entry)) {
       problems.push(`projects/${name}: ${ajv.errorsText(valid.errors)}`);
     } else if (`${entry.slug}.yml` !== name) {

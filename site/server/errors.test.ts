@@ -82,6 +82,21 @@ describe('capture', () => {
     assert.equal(alerts.length, 0);
   });
 
+  it('keeps the signature of a subscriber link out of the row, the alert and the live event', async () => {
+    const db = memoryDatabase();
+    const { bus, published } = recordingBus();
+    const alerts: string[] = [];
+    const capture = createErrors(db, bus, async (_subject, text) => {
+      alerts.push(text);
+      return true;
+    });
+    capture(new Error('boom'), { route: '/subscribe/unsubscribe/s1/secret-signature.data' });
+    await settle();
+    assert.equal(db.prepare('SELECT route FROM errors').get()!.route, '/subscribe/unsubscribe');
+    assert.equal(published[0].detail.route, '/subscribe/unsubscribe');
+    assert.doesNotMatch(alerts[0], /secret-signature/);
+  });
+
   it('records a failed response under its status', async () => {
     const { db, capture } = await setup();
     capture(new Response(null, { status: 503 }), { route: '/live' });

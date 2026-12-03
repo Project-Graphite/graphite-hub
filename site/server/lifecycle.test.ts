@@ -145,6 +145,28 @@ describe('expireUploads', () => {
     );
     assert.equal(db.prepare('SELECT count(*) AS n FROM uploads').get()!.n, 6);
   });
+
+  it('keeps an upload that only a stored version still points at', async () => {
+    const db = memoryDatabase();
+    const ids = { profile: 'a'.repeat(24), postDoc: 'b'.repeat(24), orphan: 'c'.repeat(24) };
+    Object.values(ids).forEach((id) => upload(db, id));
+    const version = db.prepare(
+      "INSERT INTO versions (kind, key, blob, by, at) VALUES (?, ?, ?, 'x', ?)",
+    );
+    version.run('profile', 'amrmscll', JSON.stringify({ avatarUpload: ids.profile }), ago(1));
+    version.run(
+      'post',
+      'p1',
+      JSON.stringify({
+        label: null,
+        doc: Buffer.from(`\u0001\u0002/uploads/${ids.postDoc}/1600.webp\u0003`).toString('base64'),
+      }),
+      ago(1),
+    );
+    version.run('post', 'p2', JSON.stringify({ label: null, doc: null }), ago(1));
+    assert.deepEqual(expireUploads(db, NOW), []);
+    assert.deepEqual(expireUploads(db, NOW + 31 * DAY_MS), [ids.orphan]);
+  });
 });
 
 describe('runLifecycle', () => {

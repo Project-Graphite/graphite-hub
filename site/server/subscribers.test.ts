@@ -59,7 +59,7 @@ const directory: Directory = {
   posts: [],
 };
 
-function setup(options: { allowed?: boolean; fail?: boolean } = {}) {
+function setup(options: { allowed?: boolean; fail?: boolean; directory?: Directory } = {}) {
   const db = memoryDatabase();
   db.prepare(
     "INSERT INTO members (handle, login, name, avatar_url, role, joined_at, synced_at) VALUES ('amrmscll', 'AmrMsCLL', 'Amr', '', 'owner', '2026-01-01', '2026-01-01')",
@@ -77,7 +77,7 @@ function setup(options: { allowed?: boolean; fail?: boolean } = {}) {
     origin: ORIGIN,
     allow: async () => options.allowed ?? true,
     settings: () => settings,
-    directory: () => directory,
+    directory: () => options.directory ?? directory,
     deliver: async (message) => {
       if (options.fail) {
         throw Object.assign(new Error('550 5.1.1 The email account does not exist'), {
@@ -200,6 +200,23 @@ describe('subscribing', () => {
     );
     assert.equal(subscribers.queuePost(post), 0);
     assert.equal(db.prepare("SELECT count(*) AS n FROM sends WHERE kind = 'post'").get()!.n, 1);
+  });
+
+  it('answers for an unlisted member exactly as for one that does not exist', async () => {
+    const { subscribe } = setup({
+      directory: {
+        ...directory,
+        members: [
+          ...directory.members,
+          { ...directory.members[0], handle: 'quiet', listed: false },
+        ],
+      },
+    });
+    assert.deepEqual(
+      await subscribe('a@b.co', { scope: 'member:quiet' }),
+      await subscribe('a@b.co', { scope: 'member:nobody' }),
+    );
+    assert.equal((await subscribe('a@b.co', { scope: 'member:amrmscll' })).ok, true);
   });
 
   it('refuses bad input, honours the honeypot and the limits', async () => {

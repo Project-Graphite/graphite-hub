@@ -10,6 +10,7 @@ import {
   frame,
   matches,
   newer,
+  ownerOnly,
   parseKey,
   parseTopics,
   payload,
@@ -137,6 +138,16 @@ describe('payload', () => {
     assert.ok(!('event' in payload(release, false)));
     assert.deepEqual((payload(release, true) as { event?: HubEvent }).event, release);
   });
+
+  it('gives visitors the public detail of a patched topic when the event carries one', () => {
+    const presence = {
+      ...event('presence'),
+      detail: { here: 2, online: ['amrmscll', 'hidden'] },
+      publicDetail: { here: 2, online: ['amrmscll'] },
+    };
+    assert.deepEqual(payload(presence, false).data, { here: 2, online: ['amrmscll'] });
+    assert.deepEqual(payload(presence, true).data, { here: 2, online: ['amrmscll', 'hidden'] });
+  });
 });
 
 describe('console lines', () => {
@@ -224,6 +235,58 @@ describe('createLive', () => {
     [...streams, elsewhere, again].forEach((stream) => stream.close());
     assert.equal(live.connections, 0);
   });
+
+  it("keeps private console events to the owner's streams and members' drafts to members", async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    const { bus } = recordingBus();
+    const sessions = new Map([
+      ['owner', { session: { login: 'AmrMsCLL', owner: true } }],
+      ['member', { session: { login: 'Omar-Mohamed24', owner: false } }],
+    ]);
+    const live = createLive(
+      bus,
+      {
+        current: async (request: { headers: { cookie: string } }) =>
+          sessions.get(request.headers.cookie),
+      } as unknown as Auth,
+      { join: async () => {}, touch: async () => {}, leave: async () => {} } as unknown as Presence,
+      { handleOf: () => undefined, countryOf: () => undefined },
+    );
+    const seen = new Map<string, string[]>();
+    const closers = [];
+    for (const who of ['owner', 'member', 'visitor']) {
+      const request = Object.assign(new EventEmitter(), {
+        query: { topics: 'errors,subscribers,console,posts' },
+        headers: { cookie: who },
+        socket: { remoteAddress: '203.0.113.7' },
+      });
+      const frames: string[] = [];
+      seen.set(who, frames);
+      await live.handler(
+        request as unknown as Request,
+        {
+          writeHead() {},
+          write: (chunk: string) => frames.push(chunk),
+          writableLength: 0,
+        } as unknown as Response,
+      );
+      closers.push(() => request.emit('close'));
+    }
+    for (const topic of ['errors', 'subscribers', 'console', 'posts']) {
+      await bus.publish(event(topic, undefined, false));
+    }
+    mock.timers.tick(100);
+    mock.timers.reset();
+    const topicsOf = (who: string) =>
+      seen
+        .get(who)!
+        .filter((chunk) => chunk.startsWith('data: '))
+        .map((chunk) => (JSON.parse(chunk.slice(6)) as { topic: string }).topic);
+    assert.deepEqual(topicsOf('owner'), ['errors', 'subscribers', 'console', 'posts']);
+    assert.deepEqual(topicsOf('member'), ['posts']);
+    assert.deepEqual(topicsOf('visitor'), []);
+    closers.forEach((close) => close());
+  });
 });
 
 describe('signedOut', () => {
@@ -235,6 +298,15 @@ describe('signedOut', () => {
     assert.ok(!signedOut({ member: true, login: 'Omar-Mohamed24' }, one));
     assert.ok(!signedOut({ member: false }, everyone));
     assert.ok(!signedOut({ member: true, login: 'AmrMsCLL' }, event('releases')));
+  });
+});
+
+describe('ownerOnly', () => {
+  it('keeps the private messages members moderate on their streams', () => {
+    assert.ok(!ownerOnly(event('messages', undefined, false)));
+    assert.ok(!ownerOnly(event('posts', 'p1', false)));
+    assert.ok(ownerOnly(event('subscribers', undefined, false)));
+    assert.ok(!ownerOnly(event('subscribers')));
   });
 });
 

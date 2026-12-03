@@ -33,7 +33,7 @@ export function loader({ context }: Route.LoaderArgs) {
     settings: publicSettings(settings),
     viewer,
     csrf,
-    presence: presence.current(),
+    presence: presence.current(Boolean(viewer)),
     views: views.totals(),
   };
 }

@@ -16,9 +16,14 @@ export function cookies(request: IncomingMessage) {
   return Object.fromEntries(
     (request.headers.cookie ?? '').split(';').flatMap((part) => {
       const index = part.indexOf('=');
-      return index > 0
-        ? [[part.slice(0, index).trim(), decodeURIComponent(part.slice(index + 1).trim())]]
-        : [];
+      if (index <= 0) {
+        return [];
+      }
+      try {
+        return [[part.slice(0, index).trim(), decodeURIComponent(part.slice(index + 1).trim())]];
+      } catch {
+        return [];
+      }
     }),
   );
 }

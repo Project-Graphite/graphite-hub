@@ -43,6 +43,21 @@ describe('validateEntries', () => {
     assert.match(problems[0], /^projects\/bad\.yml: /);
   });
 
+  it('skips a file that is not valid YAML, names it and keeps the rest', () => {
+    const { entries, problems } = validateEntries(schema, [
+      { name: 'broken.yml', text: 'slug: [broken\nname: Broken\n' },
+      { name: 'alias.yml', text: 'slug: *missing\nname: Alias\n' },
+      { name: 'strata.yml', text: 'slug: strata\nname: Strata\n' },
+    ]);
+    assert.deepEqual(
+      entries.map((entry) => entry.slug),
+      ['strata'],
+    );
+    assert.equal(problems.length, 2);
+    assert.match(problems[0], /^projects\/broken\.yml: /);
+    assert.match(problems[1], /^projects\/alias\.yml: /);
+  });
+
   it('skips an entry whose slug is not its file name', () => {
     const { entries, problems } = validateEntries(schema, [
       { name: 'other.yml', text: 'slug: strata\nname: Strata\n' },
