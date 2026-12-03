@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { menuKey } from '../components/kit/basics';
 import { usePopover } from './Picker';
 
 export function PageMenu({ slot }: { slot: (panel: HTMLElement | null) => void }) {
@@ -27,6 +28,7 @@ export function PageMenu({ slot }: { slot: (panel: HTMLElement | null) => void }
         role="menu"
         aria-label="This page"
         className="edit-menu"
+        onKeyDown={(event) => menuKey(event, event.currentTarget)}
       />
     </>
   );

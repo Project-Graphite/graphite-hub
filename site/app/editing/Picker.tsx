@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { menuKey } from '../components/kit/basics';
 import { SETTINGS, type KeyOfKind } from '../settings';
 import { useSetting } from './EditProvider';
 import { targetOf, useSettingSave } from './useSave';
@@ -174,7 +175,15 @@ export function Choices({
       >
         {children}
       </button>
-      <span ref={panel} id={id} popover="auto" role="menu" aria-label={label} className="edit-menu">
+      <span
+        ref={panel}
+        id={id}
+        popover="auto"
+        role="menu"
+        aria-label={label}
+        className="edit-menu"
+        onKeyDown={(event) => menuKey(event, event.currentTarget)}
+      >
         {items.map((item) => (
           <button
             key={item.id}

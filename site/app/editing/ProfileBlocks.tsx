@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { menuKey } from '../components/kit/basics';
 import { Icon } from './icons';
 import {
   aliasProblem,
@@ -328,6 +329,7 @@ function Chosen({
         role="menu"
         aria-label="Projects shown"
         className="edit-menu"
+        onKeyDown={(event) => menuKey(event, event.currentTarget)}
       >
         {credited.map((project) => (
           <button

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useEditToggle } from '../editing';
 import { useRoot } from '../hub';
 import { avatarSrc } from '../profile';
-import { accentStyle } from './kit/basics';
+import { accentStyle, menuKey } from './kit/basics';
 
 interface Entry {
   to: string;
@@ -55,34 +55,15 @@ export default function AccountMenu() {
   }, [open]);
 
   const close = () => setOpen(false);
-  const items = () => [...(menu.current?.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])];
-  const focusItem = (index: number) => {
-    const list = items();
-    list[((index % list.length) + list.length) % list.length]?.focus();
-  };
   const onKeyDown = (event: KeyboardEvent) => {
-    const current = items().indexOf(document.activeElement as HTMLElement);
+    if (menuKey(event, menu.current)) {
+      return;
+    }
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
-        if (open) {
-          focusItem(current + 1);
-        } else {
-          wantsFocus.current = true;
-          setOpen(true);
-        }
-        break;
-      case 'ArrowUp':
-        event.preventDefault();
-        focusItem(current - 1);
-        break;
-      case 'Home':
-        event.preventDefault();
-        focusItem(0);
-        break;
-      case 'End':
-        event.preventDefault();
-        focusItem(-1);
+        wantsFocus.current = true;
+        setOpen(true);
         break;
       case 'Escape':
         if (open) {
@@ -157,6 +138,7 @@ export default function AccountMenu() {
                 tabIndex={-1}
                 onClick={() => {
                   close();
+                  button.current?.focus();
                   edit.toggle();
                 }}
               >

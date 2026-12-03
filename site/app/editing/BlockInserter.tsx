@@ -1,3 +1,4 @@
+import { menuKey } from '../components/kit/basics';
 import { Icon } from './icons';
 import { BLOCK_LABEL, BLOCK_TYPES, type BlockType } from '../profile';
 import { usePopover } from './Picker';
@@ -31,16 +32,7 @@ export function BlockInserter({
         role="menu"
         aria-label="Blocks"
         className="edit-menu"
-        onKeyDown={(event) => {
-          const all = [...event.currentTarget.querySelectorAll<HTMLElement>('button')];
-          const to = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-          if (to) {
-            event.preventDefault();
-            all[
-              (all.indexOf(document.activeElement as HTMLElement) + to + all.length) % all.length
-            ]?.focus();
-          }
-        }}
+        onKeyDown={(event) => menuKey(event, event.currentTarget)}
       >
         {BLOCK_TYPES.filter(
           (type) => ['gallery', 'text', 'quote', 'embed'].includes(type) || !present.includes(type),
