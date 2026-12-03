@@ -7,6 +7,7 @@ import { hubContext } from '../context';
 import { day } from '../format';
 import { SettingText } from '../editing';
 import { useRoot } from '../hub';
+import { publicSettings } from '../settings';
 import { ACCENTS } from '../site';
 import { useSpotlight } from '../motion/motion';
 import { topicsFor } from '../topics';
@@ -18,7 +19,11 @@ const LIMIT = 1000;
 
 export function loader({ context }: Route.LoaderArgs) {
   const hub = context.get(hubContext);
-  return { wall: hub.messages.wall(100), queue: hub.viewer ? hub.messages.queue() : null };
+  return {
+    settings: publicSettings(hub.settings, 'messages.'),
+    wall: hub.messages.wall(100),
+    queue: hub.viewer ? hub.messages.queue() : null,
+  };
 }
 
 export async function action({ context, request }: Route.ActionArgs) {

@@ -10,6 +10,7 @@ import { hubContext } from '../context';
 import { plural } from '../format';
 import { SettingText } from '../editing';
 import { useHub } from '../hub';
+import { publicSettings } from '../settings';
 import { isCadence, knownScope, parseScope, type Cadence, type Scope } from '../subscribe';
 import { topicsFor } from '../topics';
 
@@ -17,7 +18,10 @@ export const handle = topicsFor('subscribe');
 
 export function loader({ context }: Route.LoaderArgs) {
   const hub = context.get(hubContext);
-  return { readers: hub.subscribers.count() };
+  return {
+    settings: publicSettings(hub.settings, 'subscribe.'),
+    readers: hub.subscribers.count(),
+  };
 }
 
 export async function action({ context, request }: Route.ActionArgs) {

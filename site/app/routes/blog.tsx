@@ -12,6 +12,7 @@ import { hubContext } from '../context';
 import { plural } from '../format';
 import { SettingText } from '../editing';
 import { useHub } from '../hub';
+import { publicSettings } from '../settings';
 import { CONSOLE_LINES } from '../site';
 import { viewerHandle } from '../pages/blog';
 import { topicsFor } from '../topics';
@@ -21,6 +22,7 @@ export const handle = topicsFor('blog');
 export function loader({ context }: Route.LoaderArgs) {
   const hub = context.get(hubContext);
   return {
+    settings: publicSettings(hub.settings, 'blog.'),
     lines: hub.reads.consoleLines(CONSOLE_LINES),
     writer: viewerHandle(hub) !== null,
     month: hub.directory.posts.filter(

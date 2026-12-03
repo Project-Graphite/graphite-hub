@@ -30,7 +30,10 @@ export function loader({ context }: Route.LoaderArgs) {
   const { directory, settings, viewer, csrf, presence, views } = context.get(hubContext);
   return {
     directory,
-    settings: publicSettings(settings),
+    settings: {
+      ...publicSettings(settings, 'site.'),
+      'home.hero.headline': settings['home.hero.headline'],
+    },
     viewer,
     csrf,
     presence: presence.current(),

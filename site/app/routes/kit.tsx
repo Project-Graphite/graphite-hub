@@ -9,16 +9,21 @@ import { ChangelogPanel, MembersPanel, RunningPanel } from '../components/kit/pa
 import { AccentCard, Window } from '../components/kit/projects';
 import { Page } from '../components/Shell';
 import Status from '../components/Status';
-import { useHub, useRoot } from '../hub';
+import { hubContext } from '../context';
+import { useHub } from '../hub';
 import { Mark } from '../motion/canvases';
+import { publicSettings } from '../settings';
 import { ACCENTS, COUNTERS, MOTION } from '../site';
 import { topicsFor } from '../topics';
 import type { ConsoleLine } from '../types';
 
 export const handle = topicsFor('kit');
 
-export function loader() {
-  return { now: Date.now() };
+export function loader({ context }: Route.LoaderArgs) {
+  return {
+    now: Date.now(),
+    settings: publicSettings(context.get(hubContext).settings, 'home.'),
+  };
 }
 
 function sampleLines(now: number): ConsoleLine[] {
@@ -147,10 +152,9 @@ function Controls() {
 }
 
 export default function Kit({ loaderData }: Route.ComponentProps) {
-  const { now } = loaderData;
+  const { now, settings } = loaderData;
   const LINES = sampleLines(now);
   const hub = useHub();
-  const settings = useRoot()!.settings;
   const ownerOf = (slug: string) => hub.memberByHandle(hub.projectBySlug(slug)?.owner ?? '');
   const projectsOf = (member: (typeof hub.members)[number]) => hub.projectsForMember(member).length;
   const running = hub.projects

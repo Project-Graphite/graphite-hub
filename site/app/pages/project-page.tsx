@@ -21,11 +21,12 @@ import { useHub, useRoot } from '../hub';
 import { useView, useViews } from '../live';
 import { changelogPath } from '../model';
 import { uploadUrl } from '../profile';
+import { publicSettings } from '../settings';
 import { RAIL_RELEASES, TIMELINE_DAYS } from '../site';
 import type { Deploy, Project } from '../types';
 
 export function loadProject(
-  { reads, directory, viewer, presence, projects }: Hub,
+  { reads, directory, viewer, presence, projects, settings }: Hub,
   project: Project,
 ) {
   const owner = directory.members.find((member) => member.handle === project.owner);
@@ -36,6 +37,7 @@ export function loadProject(
       : undefined;
   return {
     page: 'project' as const,
+    settings: publicSettings(settings, 'blog.project.'),
     reading: presence.reading(project.slug),
     showcase: stored?.showcase ?? null,
     fields: record

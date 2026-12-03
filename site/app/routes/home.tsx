@@ -16,6 +16,7 @@ import { hubContext } from '../context';
 import { SettingOrder, SettingText, useEditKit, useSettings } from '../editing';
 import { modelFrom, useHub, useRoot } from '../hub';
 import { Mark } from '../motion/canvases';
+import { publicSettings } from '../settings';
 import { CONSOLE_LINES, RAIL_RELEASES, TIMELINE_DAYS, visible } from '../site';
 import { topicsFor } from '../topics';
 import type { Counts } from '../types';
@@ -23,9 +24,10 @@ import type { Counts } from '../types';
 export const handle = topicsFor('home');
 
 export function loader({ context }: Route.LoaderArgs) {
-  const { directory, reads, messages } = context.get(hubContext);
+  const { directory, reads, messages, settings } = context.get(hubContext);
   const running = reads.running(directory);
   return {
+    settings: publicSettings(settings, 'home.'),
     running,
     counts: reads.counts(modelFrom(context), running),
     lines: reads.consoleLines(CONSOLE_LINES),

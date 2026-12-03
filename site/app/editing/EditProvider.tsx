@@ -154,9 +154,25 @@ function overlaid<T extends Partial<Values>>(stored: T, edits: PendingEdit[]) {
 }
 
 export function useSettings(): PublicValues {
-  const stored = useRoot()?.settings;
+  const root = useRoot();
+  const matches = useMatches();
   const edits = useStore(pendingEdits);
-  return useMemo(() => overlaid(stored ?? siteDefaults(), edits), [stored, edits]);
+  return useMemo(
+    () =>
+      overlaid(
+        root
+          ? Object.assign(
+              {},
+              ...matches.map(
+                (match) =>
+                  (match.loaderData as { settings?: Partial<PublicValues> } | undefined)?.settings,
+              ),
+            )
+          : siteDefaults(),
+        edits,
+      ),
+    [root, matches, edits],
+  );
 }
 
 export const EverySetting = createContext<Values | null>(null);
