@@ -73,6 +73,8 @@ function Template({ setting, values }: { setting: TemplateKey; values: Record<st
             .split(/\{\{(\w+)\}\}/)
             .map((part, index) => (index % 2 === 1 ? token(part) : part)),
         );
+        getSelection()?.selectAllChildren(node);
+        getSelection()?.collapseToEnd();
         began.current = written(node);
         setOpen(true);
       }}
@@ -102,6 +104,12 @@ function Template({ setting, values }: { setting: TemplateKey; values: Record<st
         data-placeholder={label}
         dangerouslySetInnerHTML={initial}
         onPaste={pasteOneLine}
+        onMouseDown={(event) => {
+          if (document.activeElement !== event.currentTarget) {
+            event.preventDefault();
+            event.currentTarget.focus();
+          }
+        }}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) {
             return;
