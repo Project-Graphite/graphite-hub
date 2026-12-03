@@ -66,7 +66,7 @@ export async function memberAction(hub: Hub, member: Member, request: Request) {
     }
   } catch (error) {
     if (isRefused(error)) {
-      return data({ error: error.message }, { status: 400 });
+      return data({ ok: false, error: error.message }, { status: 400 });
     }
     throw error;
   }

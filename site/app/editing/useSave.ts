@@ -103,14 +103,17 @@ function slot(change: Change) {
 }
 
 async function answer(response: Response): Promise<EditResult | { upload: string }> {
-  if (response.headers.get('content-type')?.includes('json')) {
-    return (await response.json()) as EditResult | { upload: string };
+  const body: unknown = response.headers.get('content-type')?.includes('json')
+    ? await response.json()
+    : null;
+  if (typeof body === 'object' && body !== null && ('ok' in body || 'upload' in body)) {
+    return body as EditResult | { upload: string };
   }
   return {
     ok: false,
     error:
       response.status === 403 || response.status === 404
-        ? 'This is no longer yours to change. Reload the page and sign in again.'
+        ? 'Your session has ended, so nothing was saved. Sign in again with ?graphite and make the change again.'
         : `The server answered ${response.status}, so nothing was saved.`,
   };
 }
@@ -152,8 +155,8 @@ export async function upload(target: EditTarget, kind: UploadKind, file: Blob) {
 export async function perform(label: string, path: string, fields: Record<string, string>) {
   begin();
   sending++;
-  const result = await post(path, fields);
-  if ('error' in result) {
+  const result = (await post(path, fields)) as { ok: true } | { ok: false; error: string };
+  if (!result.ok) {
     sending--;
     refuse(result.error);
     return false;
