@@ -1606,7 +1606,8 @@ textarea.field {
   font: inherit;
   padding: 0;
 }
-.console .line .t {
+.console .line .t,
+.console .day {
   color: var(--color-faint);
   font-variant-numeric: tabular-nums;
 }

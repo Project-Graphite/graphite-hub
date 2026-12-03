@@ -5,6 +5,7 @@ import { changelogPath, releaseLine } from '../../model';
 import type { Member, Message, Project, Release, Running } from '../../types';
 import Status from '../Status';
 import { Avatar, Panel } from './basics';
+import { ProjectCount } from './members';
 
 export function MembersPanel({
   members,
@@ -24,7 +25,7 @@ export function MembersPanel({
               <strong>{member.name}</strong>
               <span className="headline">{member.headline ?? `@${member.github}`}</span>
             </span>
-            <span className="count">{projectsOf(member)}</span>
+            <ProjectCount count={projectsOf(member)} />
           </Link>
         ))}
       </div>

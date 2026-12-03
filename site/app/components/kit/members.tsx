@@ -23,10 +23,16 @@ function MemberRow({
         <strong>{member.name}</strong>
         <span className="headline">{member.headline ?? `@${member.github}`}</span>
       </span>
-      <span className="count" aria-label={`${projects} ${plural(projects, 'project')}`}>
-        {projects}
-      </span>
+      <ProjectCount count={projects} />
     </Link>
+  );
+}
+
+export function ProjectCount({ count }: { count: number }) {
+  return (
+    <span className="count" aria-label={`${count} ${plural(count, 'project')}`}>
+      {count}
+    </span>
   );
 }
 
@@ -72,7 +78,7 @@ export function Orbit({
             className="orb"
             style={{ '--a': `${(index * 360) / members.length}deg` } as CSSProperties}
           >
-            <Link to={member.path} className="pin" aria-label={member.name}>
+            <Link to={member.path} className="pin" tabIndex={-1} aria-hidden="true">
               <Avatar member={member} online={online.has(member.handle)} />
               <span className="name">{member.name.split(' ')[0]}</span>
             </Link>
